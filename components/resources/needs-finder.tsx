@@ -134,7 +134,6 @@ export function NeedsFinder() {
   const [needText, setNeedText] = useState("")
   const [picked, setPicked] = useState<ResourceKind[]>([])
   const [goals, setGoals] = useState<UserGoal[]>([])
-  useEffect(() => { setGoals(readGoals(browserStorage())) }, [])
   const toggleGoal = (goal: UserGoal) => {
     const next = goals.includes(goal) ? goals.filter((value) => value !== goal) : [...goals, goal]
     setGoals(next)
@@ -187,6 +186,7 @@ export function NeedsFinder() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      setGoals(readGoals(browserStorage()))
       setFeedback(readResourceFeedback(browserStorage()))
       setTravelState(readTravel(browserStorage()))
       setLowData(lowDataActive())
