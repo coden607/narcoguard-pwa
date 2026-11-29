@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test deadline logic
+        run: python3 -m unittest discover -s tests -p 'test-grant-deadlines.py'
       - name: Generate deadline report
         run: python3 scripts/grant-deadlines.py --out grant-report.json
       - uses: actions/upload-artifact@v4
