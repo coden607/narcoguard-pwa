@@ -15,6 +15,7 @@ import { clearDirectoryCache, fetchDirectory, isLowBandwidthActive, LOW_BANDWIDT
 import { readResourceFeedback, resourceKey, type ResourceFeedback } from "@/lib/resource-personalization"
 import { activateTravel, deactivateTravel, effectiveZip, readTravel, travelBanner, type TravelState } from "@/lib/travel-mode"
 import { browserStorage } from "@/lib/browser-storage"
+import { USER_GOALS, readGoals, saveGoals, type UserGoal } from "@/lib/goal-resource-ranking"
 
 interface KindLookup {
   status: "ok" | "unavailable"
@@ -132,6 +133,13 @@ type Ai = { available: boolean; provider: string | null }
 export function NeedsFinder() {
   const [needText, setNeedText] = useState("")
   const [picked, setPicked] = useState<ResourceKind[]>([])
+  const [goals, setGoals] = useState<UserGoal[]>([])
+  useEffect(() => { setGoals(readGoals(browserStorage())) }, [])
+  const toggleGoal = (goal: UserGoal) => {
+    const next = goals.includes(goal) ? goals.filter((value) => value !== goal) : [...goals, goal]
+    setGoals(next)
+    saveGoals(browserStorage(), next)
+  }
   const [aiKinds, setAiKinds] = useState<ResourceKind[]>([])
   const [ai, setAi] = useState<Ai>({ available: false, provider: null })
   const [aiNote, setAiNote] = useState<string>()
@@ -203,7 +211,7 @@ export function NeedsFinder() {
   }, [])
 
   // What the person said they need, put in Maslow order. Typed words are matched on this device.
-  const stated = orderByMaslow([...picked, ...matchNeeds(needText), ...aiKinds])
+  const stated = orderByMaslow([...picked, ...matchNeeds(needText), ...aiKinds, ...goals.flatMap((goal) => [...USER_GOALS[goal]])])
   const notices = safetyNotices(needText)
   const togglePick = (kinds: ResourceKind[]) => setPicked((current) => kinds.every((kind) => current.includes(kind)) ? current.filter((kind) => !kinds.includes(kind)) : [...current, ...kinds])
 
@@ -364,6 +372,7 @@ export function NeedsFinder() {
             return <Button key={need.label} type="button" size="sm" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => togglePick(need.kinds)}>{need.label}</Button>
           })}
         </div>
+        <fieldset className="space-y-2 rounded border p-2" data-testid="personal-goals"><legend className="text-sm font-medium">My goals (optional, saved only on this device)</legend><div className="flex flex-wrap gap-2">{(Object.keys(USER_GOALS) as UserGoal[]).map((goal) => <Button key={goal} type="button" size="sm" variant={goals.includes(goal) ? "default" : "outline"} aria-pressed={goals.includes(goal)} onClick={() => toggleGoal(goal)}>{goal.replaceAll("-", " ")}</Button>)}</div><Button type="button" variant="ghost" size="sm" onClick={() => { setGoals([]); saveGoals(browserStorage(), []) }}>Forget my goals</Button></fieldset>
         {notices.map((notice) => <p key={notice} className="rounded border border-destructive bg-destructive/10 p-2 text-sm font-semibold" role="alert">{notice}</p>)}
         {stated.length > 0 ? (
           <p className="text-sm" data-testid="stated-needs">Shown first, basic needs at the top: {stated.map((kind) => SHORT_LABELS[kind]).join(" · ")}</p>
