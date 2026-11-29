@@ -11,9 +11,9 @@ test("setup does not advertise virtual reality or augmented-reality training", (
   assert.match(onboarding, /stays here, and nobody is notified/)
 })
 
-test("the watch page labels design checks as model figures", () => {
+test("the watch page says plainly that nothing shown is a hardware measurement", () => {
   const page = readFileSync("app/watch/page.tsx", "utf8")
-  assert.match(page, /Design checks, not a running watch/)
-  assert.match(page, /not a sensor simulation/)
+  assert.match(page, /Nothing on this page is a measurement from hardware/)
+  assert.match(page, /Design goals, not working features/)
   assert.doesNotMatch(page, /simulationPanels/)
 })

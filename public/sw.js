@@ -1,4 +1,4 @@
-const CACHE_NAME = "narcoguard-shell-v20";
+const CACHE_NAME = "narcoguard-shell-v21";
 // Offline map tiles (Feature 60) live in a separate cache that the page fills only after the
 // person opts in. The worker never fetches or intercepts any third-party tile request; it just
 // keeps that cache when old shell caches are cleaned up.
@@ -32,10 +32,6 @@ const APP_SHELL = [
   "/icon-maskable-512.png?v=9",
   "/images/narcoguard-icon-256.jpeg",
   "/images/narcoguard-logo-96.webp",
-  "/images/ng46-rev5-blueprint.svg",
-  "/images/ng40-rev5-blueprint.svg",
-  "/images/ng46-rev5-blueprint.svg?rev=5-2026-10-14",
-  "/images/ng40-rev5-blueprint.svg?rev=5-2026-10-14",
   "/images/ng-rev5-hero-titanium.jpg?rev=titanium-solar-2026-11-18",
   "/images/ng-rev5-exploded-titanium.jpg?rev=titanium-solar-2026-11-18",
 ];
