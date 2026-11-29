@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "updated": "2026-11-29",
+  "opportunities": [
+    {
+      "id": "PA-27-100",
+      "title": "NIH/CDC/FDA SBIR (R43/R44)",
+      "deadline": "2027-01-05",
+      "url": "https://seed.nih.gov/small-business-funding/find-funding/sbir-sttr-funding-opportunities",
+      "status": "candidate",
+      "eligibility": "unverified",
+      "submission": "not-submitted"
+    },
+    {
+      "id": "PA-27-102",
+      "title": "NIH STTR (R41/R42)",
+      "deadline": "2027-01-05",
+      "url": "https://seed.nih.gov/small-business-funding/find-funding/sbir-sttr-funding-opportunities",
+      "status": "candidate",
+      "eligibility": "unverified",
+      "submission": "not-submitted"
+    },
+    {
+      "id": "NSF-SBIR-2027-MAR",
+      "title": "NSF SBIR/STTR full proposal",
+      "deadline": "2027-03-04",
+      "url": "https://seedfund.nsf.gov/apply/full-proposal/",
+      "status": "candidate",
+      "eligibility": "unverified",
+      "submission": "not-submitted"
+    }
+  ]
+}
