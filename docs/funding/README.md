@@ -1,6 +1,6 @@
 # NarcoGuard federal funding pipeline
 **Internal planning draft — as of November 29, 2026 (ET). Not an application and not evidence of submitted activity.**  
-**Founder / proposed team lead:** Stephen Blanford. The participant roster, formal affiliation/contact fields, eligibility attestations, and all partner commitments must be confirmed before any registration or application.
+**Proposed Team Leader:** Stephen Blanford. **Proposed individual roster:** Brendan Walsh and Shannon Pillion Robinson. Their participation, affiliations, contact details, and eligibility remain to be confirmed before registration; partner organizations and their commitments remain unconfirmed.
 
 ## Best-fit opportunities
 
