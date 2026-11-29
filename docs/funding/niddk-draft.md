@@ -59,15 +59,15 @@ Early engagement matters because it can expose unworkable assumptions before a l
 
 ## Proposed Team Leader and roster
 
-| Field | Proposed entry | Status |
-|---|---|---|
-| Team Leader | Stephen Blanford | User-directed; confirm full legal name as the platform requires |
-| Affiliation | NarcoGuard independent project team | Confirm exact platform wording; do not register as Broome Estates LLC unless legal eligibility is verified |
-| Contact | Must be confirmed by Stephen in the registration form | Do not infer from public repository contact |
-| Other registered team members | To be added only after each person agrees and provides required information | Missing |
-| Team Leader prize eligibility | Confirm U.S. citizenship or permanent-resident status | Not verified in this draft |
+The proposed individuals below are named per Stephen's direction. Their inclusion in this internal draft is **not confirmation that they have agreed to participate**. The NIDDK platform requires every actual participant's name, affiliation, and contact information.
 
-A Team is described in the announcement as a group of individuals competing together, not on behalf of an established organization. The current record does not identify additional registered individuals. Confirm the platform's treatment of an individual team lead before registration; do not represent prospective partner organizations as team members without their agreement.
+| Person | Proposed role | Affiliation / contact | Confirmation status |
+|---|---|---|---|
+| Stephen Blanford | Team Leader; NarcoGuard founder | Proposed affiliation: NarcoGuard independent project team; registration contact must be confirmed by Stephen | Team Leader designation is user-directed. Confirm exact legal name, platform affiliation wording, contact, U.S. citizenship/permanent-resident prize eligibility, and acceptance of challenge rules |
+| Brendan Walsh | Team participant | Affiliation and registration contact to be provided by Brendan | Named in proposed roster; personal agreement, eligibility, contact details, and rule certification not verified |
+| Shannon Pillion Robinson | Team participant; NarcoGuard project README identifies her as CFO | Project role is documented in the repository; formal affiliation and registration contact to be confirmed by Shannon | Named in proposed roster; personal agreement, eligibility, contact details, and rule certification not verified |
+
+Do not submit these names as confirmed participants until each person's willingness, required contact/affiliation information, eligibility, and required certifications are confirmed. The named individuals are not partner organizations, and their inclusion does not satisfy the separate requirement for a partner summary and authorized partner-organization letters.
 
 ## Partner summary — prospective roles only
 
