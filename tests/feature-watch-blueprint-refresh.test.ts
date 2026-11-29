@@ -11,7 +11,12 @@ test("the public watch page shows concept renders without engineering detail", (
   assert.match(sw, /"\/watch"/)
   assert.match(sw, /narcoguard-shell-v21/)
   assert.match(watch, /ng-rev5-hero-titanium\.jpg\?rev=titanium-solar-2026-11-18/)
-  assert.match(watch, /ng-rev5-exploded-titanium\.jpg\?rev=titanium-solar-2026-11-18/)
+  // Fully assembled finished-product renders; no exploded internals on the public watch page.
+  for (const render of ["ng-finished-ng46-titanium", "ng-finished-ng40-rose", "ng-finished-caseback"]) {
+    assert.match(watch, new RegExp(`${render}\\.jpg`))
+    assert.equal(existsSync(`public/images/${render}.jpg`), true, render)
+  }
+  assert.doesNotMatch(watch, /exploded/i)
   assert.match(watch, /Concept render/)
   assert.match(watch, /Two size concepts/)
   assert.match(watch, /premium solid metal titanium link bracelet with solar cells integrated into the band/)

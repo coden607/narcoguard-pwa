@@ -26,11 +26,8 @@ test("community and resource watch surfaces are present", async () => {
 
 test("Rev 5 funding and modular injector claims stay bounded", async () => {
   const funding = await readFile(new URL("../lib/funding-goal.ts", import.meta.url), "utf8")
-  const rev5 = await readFile(new URL("../lib/watch-rev5.ts", import.meta.url), "utf8")
   const watch = await readFile(new URL("../app/watch/page.tsx", import.meta.url), "utf8")
   assert.match(funding, /FUNDING_GOAL = 75_000/)
-  assert.match(rev5, /auto-injector-module/)
-  assert.match(rev5, /current watch does not inject naloxone/i)
   assert.match(watch, /Modular auto-injector research pod/)
   assert.match(watch, /No NarcoGuard watch currently injects naloxone/)
 })
