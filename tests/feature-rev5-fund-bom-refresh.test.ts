@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { test } from "node:test"
 
 const read = (path: string) => readFileSync(path, "utf8")
@@ -18,19 +18,10 @@ test("fundraising surfaces use approved titanium 3D visuals and bounded copy", (
   assert.doesNotMatch(fund, /women(?:&apos;|')s fit/i)
 })
 
-test("public Rev 5 BOM removes stale Rev 4 and injector-specific public claims", () => {
-  const bom = read("lib/watch-bom.ts")
-  assert.match(bom, /Modular Auto-Injector Research Pod/)
-  assert.match(bom, /No NarcoGuard watch currently injects naloxone/)
-  assert.doesNotMatch(bom, /NG-CASE-TI6AL4V-R4/)
-  assert.doesNotMatch(bom, /NG-PCBA-R4/)
-  assert.doesNotMatch(bom, /Evzio/i)
-  assert.doesNotMatch(bom, /30-gauge/i)
-  assert.doesNotMatch(bom, /2 mg in 0\.4 mL/i)
-  assert.doesNotMatch(bom, /plunger/i)
-  assert.doesNotMatch(bom, /Medical Silicone Sport Strap/)
-  assert.doesNotMatch(bom, /LSR silicone strap/)
-  assert.match(bom, /Titanium solar-inlay link bracelet/)
+test("the Rev 5 BOM and design model live only in the private hardware repo", () => {
+  for (const path of ["lib/watch-bom.ts", "lib/watch-design.ts", "lib/watch-geometry.ts", "lib/watch-components.ts", "lib/watch-rev5.ts", "docs/NG-BOM.md", "scripts/validate-watch-design.ts"]) {
+    assert.equal(existsSync(path), false, path)
+  }
 })
 
 test("installed PWA refreshes Support and icon URLs with shell v17", () => {

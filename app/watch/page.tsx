@@ -15,7 +15,13 @@ import { FUNDING_GOAL } from "@/lib/funding-goal"
 // hardware repository. Everything here is a simplified, non-proprietary summary.
 
 const HERO_RENDER = "/images/ng-rev5-hero-titanium.jpg?rev=titanium-solar-2026-11-18"
-const EXPLODED_RENDER = "/images/ng-rev5-exploded-titanium.jpg?rev=titanium-solar-2026-11-18"
+const FINISHED_REV = "?rev=finished-2026-11-29"
+// Finished-product (fully assembled) concept renders. No internals, no part labels, no dimensions.
+const FINISHED_RENDERS = [
+  { src: `/images/ng-finished-ng46-titanium.jpg${FINISHED_REV}`, title: "NG46 in natural titanium", alt: "Concept render of the fully assembled NarcoGuard NG46 in natural titanium on a titanium link bracelet with solar cells in the band" },
+  { src: `/images/ng-finished-ng40-rose.jpg${FINISHED_REV}`, title: "NG40 in rose gold titanium", alt: "Concept render of the fully assembled NarcoGuard NG40 in rose gold titanium on a matching link bracelet with solar cells in the band" },
+  { src: `/images/ng-finished-caseback.jpg${FINISHED_REV}`, title: "Case back and sensor window", alt: "Concept render of the back of the fully assembled NG watch, showing the sensor window, skin contacts and wireless charging area" },
+] as const
 
 const SIZES = {
   "46": {
@@ -124,17 +130,18 @@ export default function NGWatchPage() {
               ))}
             </div>
           </HolographicCard>
-          <figure className="overflow-hidden rounded-2xl border border-border/60 bg-background/40" data-testid="watch-exploded-render">
-            <Image
-              src={EXPLODED_RENDER}
-              alt="Concept render: simplified exploded view showing the cover, display, safety board, battery, titanium case, charging coil, sensors and solar link band"
-              width={720}
-              height={1280}
-              sizes="(min-width: 1024px) 40vw, 100vw"
-              className="h-auto w-full bg-background"
-            />
-            <figcaption className="border-t border-border/50 p-3 text-xs text-muted-foreground">
-              Concept render: a simplified exploded view for illustration. It is not an engineering drawing.
+          <figure className="rounded-2xl border border-border/60 bg-background/40 p-4" data-testid="watch-finished-renders">
+            <h2 className="text-lg font-bold">The finished watch</h2>
+            <div className="mt-3 grid gap-3">
+              {FINISHED_RENDERS.map(({ src, title, alt }) => (
+                <div key={src} className="overflow-hidden rounded-xl border border-primary/20 bg-black">
+                  <Image src={src} alt={alt} width={1152} height={864} sizes="(min-width: 1024px) 40vw, 100vw" className="block h-auto w-full" />
+                  <p className="px-3 py-2 text-xs text-muted-foreground"><strong className="text-foreground">Concept render:</strong> {title}</p>
+                </div>
+              ))}
+            </div>
+            <figcaption className="mt-3 text-xs text-muted-foreground">
+              Concept renders of the fully assembled watch. They are generated design visuals, not photographs of a built watch.
             </figcaption>
           </figure>
         </section>
