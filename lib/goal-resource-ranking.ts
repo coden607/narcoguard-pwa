@@ -43,7 +43,7 @@ export function rankForGoals(
   const base = rankResources(resources, preferences, feedback)
   const valid = validateGoals(goals)
   if (!valid.length) return base
-  const preferred = new Set(valid.flatMap((goal) => [...USER_GOALS[goal]]))
+  const preferred = new Set<ResourceKind>(valid.flatMap((goal) => [...USER_GOALS[goal]]))
   // Stable ordering preserves distance and user feedback within each priority group.
   const positions = new Map(base.map((resource, i) => [resourceKey(resource), i]))
   return [...base].sort((a, b) =>
