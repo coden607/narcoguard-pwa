@@ -1,6 +1,6 @@
 # NIDDK Early Research Partnership Engagement Challenge — draft package
 
-**Status:** Internal, unsubmitted working draft. **Proposed Team Leader:** Stephen Blanford, founder of NarcoGuard. All other participants, organizational partners, contact details, and commitments are unconfirmed. Do not upload or certify this draft until those facts and eligibility are reviewed.
+**Status:** Internal, unsubmitted working draft. **Proposed Team Leader:** Stephen Blanford, founder of NarcoGuard. **Proposed individual participants:** Brendan Walsh and Shannon Pillion Robinson. Their participation, affiliations, contact details, and eligibility remain unconfirmed, as do all organizational partners and commitments. Do not upload or certify this draft until those facts and eligibility are reviewed.
 
 ## Proposed concept title
 
