@@ -131,3 +131,20 @@ test("showcase lazy-loads three.js, is labelled as a concept, and stays off emer
     assert.doesNotMatch(read(`app${path}/page.tsx`), /HoloWatchShowcase|holo-watch/, `${path} stays free of 3D effects`)
   }
 })
+
+test("3D concept watch matches the renders without engineering data", () => {
+  const scene = read("components/effects/holo-watch-scene.ts")
+  // Both finishes from the concept renders, side by side.
+  assert.match(scene, /titanium:/)
+  assert.match(scene, /rose:/)
+  // Segmented bracelet with solar inlays, domed glass with transmission, brushed PBR metal.
+  assert.match(scene, /InstancedMesh\(centreLinkGeo/)
+  assert.match(scene, /solarTexture\(\)/)
+  assert.match(scene, /transmission: 1/)
+  assert.match(scene, /anisotropy:/)
+  // Dial artwork stays labelled as a concept and never claims live readings.
+  assert.match(scene, /"CONCEPT"/)
+  assert.doesNotMatch(scene, /fillText\([^)]*(bpm|SpO2|LIVE)/i)
+  // No engineering imports or part data.
+  assert.doesNotMatch(scene, /from "@\/lib\/watch-|mm\b|partNumber|mAh/)
+})

@@ -206,7 +206,7 @@ export function HoloWatchShowcase({ title = "NarcoGuard NG concept", className =
             ref={canvasRef}
             className={`holo-canvas ${show3d ? "is-visible" : ""}`}
             role="img"
-            aria-label="Interactive see-through 3D hologram of the NarcoGuard NG concept watch. Simplified shapes, not to scale."
+            aria-label="Interactive 3D view of the NarcoGuard NG concept watch in brushed titanium and rose-gold finishes, styled after the concept renders. Simplified shapes, not to scale; the dial artwork is decorative and shows no live data."
             data-testid="holo-canvas"
           />
           <div className="holo-iridescence" aria-hidden="true" />
