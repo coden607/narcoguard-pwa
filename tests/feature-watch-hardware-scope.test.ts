@@ -23,8 +23,6 @@ test("the public license excludes new watch hardware from the MIT grant", () => 
     "lib/watch-design.ts",
     "lib/watch-geometry.ts",
     "lib/watch-rev5.ts",
-    "public/images/ng46-rev5-blueprint.svg",
-    "public/images/ng40-rev5-blueprint.svg",
   ]) {
     assert.match(readFileSync(path, "utf8"), new RegExp(NOTICE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), path)
   }
@@ -40,4 +38,10 @@ test("the public design target is IP68 at 1.5 m for 30 min and an 8-layer carrie
   assert.doesNotMatch(readFileSync("lib/watch-bom.ts", "utf8"), /CYW43022/)
   assert.doesNotMatch(readFileSync("lib/watch-bom.ts", "utf8"), /760308103/)
   assert.doesNotMatch(readFileSync("lib/watch-bom.ts", "utf8"), /MLX90632SFE/)
+})
+
+test("engineering blueprints are not served from the public site", () => {
+  for (const path of ["public/images/ng46-rev5-blueprint.svg", "public/images/ng40-rev5-blueprint.svg", "public/images/ng-blueprint.jpg"]) {
+    assert.equal(existsSync(path), false, path)
+  }
 })

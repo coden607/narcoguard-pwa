@@ -30,7 +30,7 @@ test("deployment version endpoint is dynamic and non-cacheable", () => {
 
 test("service-worker shell version is bumped for the watch visual refresh", () => {
   const sw = read("public/sw.js")
-  assert.match(sw, /narcoguard-shell-v20/)
+  assert.match(sw, /narcoguard-shell-v21/)
 })
 
 
@@ -41,9 +41,9 @@ test("service-worker registrations bypass HTTP cache so installed PWAs see new s
   assert.match(layout, /updateViaCache: "none"/)
 })
 
-test("Rev 5 watch blueprint cache entries match the current visual release", () => {
+test("the offline shell no longer caches the removed engineering blueprints", () => {
   const sw = read("public/sw.js")
-  assert.match(sw, /ng46-rev5-blueprint\.svg\?rev=5-2026-10-14/)
-  assert.match(sw, /ng40-rev5-blueprint\.svg\?rev=5-2026-10-14/)
-  assert.doesNotMatch(sw, /rev=5-2026-10-13/)
+  assert.doesNotMatch(sw, /rev5-blueprint\.svg/)
+  assert.doesNotMatch(sw, /ng-blueprint\.jpg/)
+  assert.match(sw, /ng-rev5-hero-titanium\.jpg\?rev=titanium-solar-2026-11-18/)
 })

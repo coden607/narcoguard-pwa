@@ -84,8 +84,8 @@ export default function FundPage() {
               </div>
             </div>
             <figcaption className="mt-2 text-center text-sm text-muted-foreground">
-              Rev 5 concept engineering blueprints for the NarcoGuard NG46 and NG40 smaller-wrist refined fit. These are current research drawings, not finished-product photos. See{" "}
-              <Link href="/watch" className="text-primary underline underline-offset-4">the NG watch blueprint page</Link>. It is not a finished product and none has shipped.
+              Concept renders of the NarcoGuard NG46 and the NG40 smaller-wrist refined fit. These are design visuals, not finished-product photos. See{" "}
+              <Link href="/watch" className="text-primary underline underline-offset-4">the NG watch concept page</Link>. It is not a finished product and none has shipped.
             </figcaption>
           </figure>
 
