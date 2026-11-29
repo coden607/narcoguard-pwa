@@ -1,0 +1,19 @@
+name: Grant deadline watch
+on:
+  schedule:
+    - cron: "15 12 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deadlines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate deadline report
+        run: python3 scripts/grant-deadlines.py --out grant-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grant-deadline-report
+          path: grant-report.json
+          retention-days: 30
