@@ -30,6 +30,7 @@ import { budgetFoodOptions, foodBudgetLabel, WALK_MINUTES_PER_MILE_EACH_WAY } fr
 import { cravingSummary, cravingSupport } from "@/lib/guardian-cravings"
 import { lastTimeChain } from "@/lib/guardian-last-time"
 import { streaks } from "@/lib/guardian-streaks"
+import { routineAnchors } from "@/lib/guardian-routine"
 import { RouteAwareResourcePlanner } from "@/components/guardian/route-aware-resource-planner"
 
 const names: Record<Need, string> = {
@@ -91,6 +92,7 @@ export default function StabilityPage() {
   const cravingHelp = cravingSupport(today, state.plan, state.supportPhone, { date: now })
   const lastTime = lastTimeChain(state.entries, { date: now })
   const streakCounts = streaks(state.entries, state.plan, { date: now })
+  const routine = routineAnchors(state.entries)
 
   const updateCheckIn = (need: Need, status: NeedStatus | undefined) => {
     const needs = { ...today.needs }
@@ -220,6 +222,17 @@ export default function StabilityPage() {
           <li>Plan items done: {streakCounts.planDoneDays === 0 ? "no streak yet" : `${streakCounts.planDoneDays} ${streakCounts.planDoneDays === 1 ? "day" : "days"} in a row`}</li>
         </ul>
         <p className="text-xs text-muted-foreground">Counts from your own log. A missed day just ends the count — it isn’t a failure.</p>
+      </section>
+      <section className="border rounded-xl p-5 space-y-3" data-testid="guardian-routine">
+        <h2 className="text-xl font-semibold">Your usual day</h2>
+        {routine
+          ? <ul className="space-y-1">
+            <li>Wake: {routine.usualWake ? `usually up around ${routine.usualWake.label} (${routine.usualWake.count} of ${routine.usualWake.answered} logged mornings)` : "not enough logged mornings yet to say"}</li>
+            <li>Shower: {routine.shower ? `showered ${routine.shower.yes} of ${routine.shower.answered} logged days` : "not enough logged days yet to say"}</li>
+            <li>Work: {routine.workDays.length > 0 ? `usually works ${routine.workDays.map((day) => `${day.day} (${day.worked} of ${day.answered} logged)`).join(", ")}` : "no usual work days yet"}</li>
+          </ul>
+          : <p className="text-muted-foreground">Not enough history yet — log a few check-ins and this will show the shape of your usual day.</p>}
+        <p className="text-xs text-muted-foreground">Counts from your own log over the last 4 weeks. This describes what you logged; it doesn’t predict tomorrow.</p>
       </section>
       <GuardianPreparednessPlan state={state} onChange={update} />
       <GuardianGentlePrompts state={state} today={today} now={{ date: now, time: clockTime }} onChange={update} />
