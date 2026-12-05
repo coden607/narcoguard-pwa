@@ -29,6 +29,7 @@ import { breakWindow } from "@/lib/guardian-breaks"
 import { budgetFoodOptions, foodBudgetLabel, WALK_MINUTES_PER_MILE_EACH_WAY } from "@/lib/guardian-food-budget"
 import { cravingSummary, cravingSupport } from "@/lib/guardian-cravings"
 import { lastTimeChain } from "@/lib/guardian-last-time"
+import { streaks } from "@/lib/guardian-streaks"
 import { RouteAwareResourcePlanner } from "@/components/guardian/route-aware-resource-planner"
 
 const names: Record<Need, string> = {
@@ -89,6 +90,7 @@ export default function StabilityPage() {
   const cravings = cravingSummary(state.entries, { date: now })
   const cravingHelp = cravingSupport(today, state.plan, state.supportPhone, { date: now })
   const lastTime = lastTimeChain(state.entries, { date: now })
+  const streakCounts = streaks(state.entries, state.plan, { date: now })
 
   const updateCheckIn = (need: Need, status: NeedStatus | undefined) => {
     const needs = { ...today.needs }
@@ -209,6 +211,15 @@ export default function StabilityPage() {
             <p className="text-xs text-muted-foreground">This describes your entries; it doesn’t prove one thing caused the other.</p>
           </>
           : <p className="text-muted-foreground">Not enough history yet — log a few check-ins and this card will show what happened the day after a hard day.</p>}
+      </section>
+      <section className="border rounded-xl p-5 space-y-3" data-testid="guardian-streaks">
+        <h2 className="text-xl font-semibold">Streaks</h2>
+        <ul className="space-y-1">
+          <li>Check-ins: {streakCounts.checkInDays === 0 ? "no streak yet" : `${streakCounts.checkInDays} ${streakCounts.checkInDays === 1 ? "day" : "days"} in a row`}</li>
+          <li>Breakfast logged: {streakCounts.breakfastDays === 0 ? "no streak yet" : `${streakCounts.breakfastDays} ${streakCounts.breakfastDays === 1 ? "day" : "days"} in a row`}</li>
+          <li>Plan items done: {streakCounts.planDoneDays === 0 ? "no streak yet" : `${streakCounts.planDoneDays} ${streakCounts.planDoneDays === 1 ? "day" : "days"} in a row`}</li>
+        </ul>
+        <p className="text-xs text-muted-foreground">Counts from your own log. A missed day just ends the count — it isn’t a failure.</p>
       </section>
       <GuardianPreparednessPlan state={state} onChange={update} />
       <GuardianGentlePrompts state={state} today={today} now={{ date: now, time: clockTime }} onChange={update} />
