@@ -20,9 +20,9 @@
   },
   "links": {
     "gofundme": "https://www.gofundme.com/f/save-lives-with-narcoguard-ng2pro-watches",
-    "app": "https://narcoguard.app",
-    "demo": "https://narcoguard.app",
-    "watch": "https://narcoguard.app/watch",
+    "app": "https://www.narcoguard.app",
+    "demo": "https://www.narcoguard.app",
+    "watch": "https://www.narcoguard.app/watch",
     "github": "https://github.com/coden607/narcoguard-pwa"
   },
   "contact": {
@@ -37,7 +37,7 @@
     "callToAction": "Support Rev 5 prototype engineering, validation, and continued free access to NarcoGuard",
     "truthBoundary": "The app is live; the watch is a research concept and not a validated medical device.",
     "primaryLinks": {
-      "app": "https://narcoguard.app",
+      "app": "https://www.narcoguard.app",
       "fund": "https://www.gofundme.com/f/save-lives-with-narcoguard-ng2pro-watches"
     }
   },
