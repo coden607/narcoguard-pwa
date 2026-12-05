@@ -6,7 +6,7 @@ export type Need = typeof NEEDS[number]
 export type NeedStatus = "met" | "needs-help"
 export const REWARD_CATEGORIES = ["checkins", "meals", "needs", "plans"] as const
 export type RewardCategory = typeof REWARD_CATEGORIES[number]
-export interface CheckIn { date: string; needs: Partial<Record<Need, NeedStatus>>; sleepHours?: number; mood?: "low" | "okay" | "good"; craving?: "none" | "some" | "strong"; isolated?: boolean; meals?: Meal[]; returnToUse?: boolean }
+export interface CheckIn { date: string; needs: Partial<Record<Need, NeedStatus>>; sleepHours?: number; mood?: "low" | "okay" | "good"; craving?: "none" | "some" | "strong"; isolated?: boolean; meals?: Meal[]; returnToUse?: boolean; wokeAt?: string; showered?: boolean; worked?: boolean; spentCents?: number }
 export interface PlanItem { id: string; date: string; title: string; done: boolean; kind?: "task" | "appointment"; time?: string; location?: string; need?: Need }
 export type JournalEntryKind = "win" | "resource"
 export interface JournalEntry { id: string; date: string; title: string; kind: JournalEntryKind }
@@ -63,6 +63,10 @@ export function readGuardianState(storage: GuardianStorage): GuardianState {
         ...(typeof entry.isolated === "boolean" ? { isolated: entry.isolated } : {}),
         ...(entry.meals !== undefined ? { meals } : {}),
         ...(typeof entry.returnToUse === "boolean" ? { returnToUse: entry.returnToUse } : {}),
+        ...(typeof entry.wokeAt === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(entry.wokeAt) ? { wokeAt: entry.wokeAt } : {}),
+        ...(typeof entry.showered === "boolean" ? { showered: entry.showered } : {}),
+        ...(typeof entry.worked === "boolean" ? { worked: entry.worked } : {}),
+        ...(typeof entry.spentCents === "number" && entry.spentCents >= 0 && entry.spentCents <= 100000 ? { spentCents: Math.round(entry.spentCents) } : {}),
       }
     })
     const promptByCategory = new Map<PromptCategory, PromptWindow>()
@@ -130,6 +134,42 @@ export function patternInsights(entries: CheckIn[], minAnswered = 5): PatternIns
 export function summarizePattern(entries: CheckIn[]): { observed:number; answered:number; percent:number } | null {
   const hit = patternInsights(entries).find(p => p.trigger === "food" && p.companion === "connection")
   return hit ? { observed: hit.observed, answered: hit.answered, percent: hit.percent } : null
+}
+
+/** Counts from the person's own logged days — never a prediction. Unanswered days are unknown, not "no". */
+export interface RecentDaySummary {
+  days: number
+  showeredYes: number
+  showeredAnswered: number
+  workedYes: number
+  workedAnswered: number
+  spentTotalCents: number
+  spentAnswered: number
+  wokeAnswered: number
+  earliestWake: string | null
+  latestWake: string | null
+}
+
+export const PATTERN_SUMMARY_MIN_ANSWERED = 5
+
+export function summarizeRecentDays(entries: CheckIn[], windowDays = 14): RecentDaySummary | null {
+  const unique = [...new Map(entries.map((entry) => [entry.date, entry])).values()]
+  const cutoff = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const recent = unique.filter((entry) => entry.date >= cutoff)
+  if (recent.length === 0) return null
+  const wakes = recent.map((entry) => entry.wokeAt).filter((value): value is string => typeof value === "string").sort()
+  return {
+    days: recent.length,
+    showeredYes: recent.filter((entry) => entry.showered === true).length,
+    showeredAnswered: recent.filter((entry) => typeof entry.showered === "boolean").length,
+    workedYes: recent.filter((entry) => entry.worked === true).length,
+    workedAnswered: recent.filter((entry) => typeof entry.worked === "boolean").length,
+    spentTotalCents: recent.reduce((sum, entry) => sum + (entry.spentCents ?? 0), 0),
+    spentAnswered: recent.filter((entry) => typeof entry.spentCents === "number").length,
+    wokeAnswered: wakes.length,
+    earliestWake: wakes[0] ?? null,
+    latestWake: wakes[wakes.length - 1] ?? null,
+  }
 }
 
 export function earlyWarning(entry: CheckIn, threshold = 3): EarlyWarning {

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import {
   clearGuardianState, defaultGuardianState, earlyWarning, NEEDS, patternInsights, saveGuardianState,
+  summarizeRecentDays, PATTERN_SUMMARY_MIN_ANSWERED,
   type GuardianState, type Need, type NeedStatus,
 } from "@/lib/guardian-stability"
 import { normalizePostalCode, resourcesForNeed } from "@/lib/guardian-resources"
@@ -61,6 +62,7 @@ export default function StabilityPage() {
 
   const today = state.entries.find((item) => item.date === now) ?? { date: now, needs: {} }
   const patterns = patternInsights(state.entries).slice(0, 5)
+  const recentDays = summarizeRecentDays(state.entries)
   const warning = earlyWarning(today, state.escalationThreshold)
   const prevention = analyzePreventionPatterns(state.entries, today)
   const suggested = suggestedNeeds(prevention)
@@ -122,7 +124,43 @@ export default function StabilityPage() {
             update({ ...state, entries: [...state.entries.filter((item) => item.date !== now), { ...today, sleepHours: value === "" ? undefined : Number(value) }] })
           }} />
         </label>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1">What time did you wake up? (optional)
+            <input disabled={state.paused} type="time" className="block bg-background border rounded p-2 w-40" value={today.wokeAt ?? ""} onChange={(event) => {
+              const value = event.target.value
+              update({ ...state, entries: [...state.entries.filter((item) => item.date !== now), { ...today, wokeAt: value === "" ? undefined : value }] })
+            }} />
+          </label>
+          <label className="flex flex-col gap-1">Showered today? (optional)
+            <select disabled={state.paused} className="block bg-background border rounded p-2 w-full" value={today.showered === undefined ? "" : today.showered ? "yes" : "no"} onChange={(event) => update({ ...state, entries: [...state.entries.filter((item) => item.date !== now), { ...today, showered: event.target.value === "" ? undefined : event.target.value === "yes" }] })}>
+              <option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">Worked today? (optional)
+            <select disabled={state.paused} className="block bg-background border rounded p-2 w-full" value={today.worked === undefined ? "" : today.worked ? "yes" : "no"} onChange={(event) => update({ ...state, entries: [...state.entries.filter((item) => item.date !== now), { ...today, worked: event.target.value === "" ? undefined : event.target.value === "yes" }] })}>
+              <option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">Money spent today, $ (optional)
+            <input disabled={state.paused} type="number" min="0" max="1000" step="0.01" className="block bg-background border rounded p-2 w-40" value={today.spentCents === undefined ? "" : (today.spentCents / 100).toFixed(2)} onChange={(event) => {
+              const value = event.target.value
+              update({ ...state, entries: [...state.entries.filter((item) => item.date !== now), { ...today, spentCents: value === "" ? undefined : Math.round(Number(value) * 100) }] })
+            }} />
+          </label>
+        </div>
       </section>
+      {recentDays && (
+        <section className="border rounded-xl p-5 space-y-3" aria-label="Your recent days">
+          <h2 className="text-xl font-semibold">Your recent days</h2>
+          <p className="text-sm text-muted-foreground">From your own logged check-ins in the last 14 days ({recentDays.days} {recentDays.days === 1 ? "day" : "days"} logged). Unanswered days are unknown, not “no” — and nothing here is a prediction.</p>
+          <ul className="space-y-1 text-sm">
+            <li>Showered: {recentDays.showeredAnswered >= PATTERN_SUMMARY_MIN_ANSWERED ? `${recentDays.showeredYes} of ${recentDays.showeredAnswered} answered days` : "Not enough logged days yet to say."}</li>
+            <li>Worked: {recentDays.workedAnswered >= PATTERN_SUMMARY_MIN_ANSWERED ? `${recentDays.workedYes} of ${recentDays.workedAnswered} answered days` : "Not enough logged days yet to say."}</li>
+            <li>Spent: {recentDays.spentAnswered >= PATTERN_SUMMARY_MIN_ANSWERED ? `$${(recentDays.spentTotalCents / 100).toFixed(2)} across ${recentDays.spentAnswered} answered days` : "Not enough logged days yet to say."}</li>
+            <li>Woke up: {recentDays.wokeAnswered >= PATTERN_SUMMARY_MIN_ANSWERED && recentDays.earliestWake && recentDays.latestWake ? `earliest ${recentDays.earliestWake}, latest ${recentDays.latestWake}, across ${recentDays.wokeAnswered} answered days` : "Not enough logged days yet to say."}</li>
+          </ul>
+        </section>
+      )}
       <GuardianPreparednessPlan state={state} onChange={update} />
       <GuardianGentlePrompts state={state} today={today} now={{ date: now, time: clockTime }} onChange={update} />
       <AdaptiveGuardianPanel state={state} today={today} onChange={update} />
