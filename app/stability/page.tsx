@@ -208,7 +208,7 @@ export default function StabilityPage() {
         {state.postalCode && !normalizePostalCode(state.postalCode) && <p className="text-sm">Enter a five-digit US ZIP code, or leave it blank.</p>}
         {needsHelp.length === 0 && <p className="text-muted-foreground">Mark a need above to see relevant starting points.</p>}
         <RouteAwareResourcePlanner plan={routeAwarePlan} />
-      <MaslowResourceAutomation needs={resourceNeeds} postalCode={state.postalCode} />
+      <MaslowResourceAutomation needs={resourceNeeds} postalCode={state.postalCode} signals={{ cravingStrong: today.craving === "strong", sleepHours: today.sleepHours }} />
         {needsHelp.map((need) => <div key={need} className="space-y-2"><h3 className="font-semibold">{names[need]}</h3>{resourcesForNeed(need, normalizePostalCode(state.postalCode)).map((link) => <p key={link.url}><a href={link.url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{link.title} ↗</a><span className="block text-sm text-muted-foreground">{link.description}</span></p>)}</div>)}
       </section>
       <section className="border rounded-xl p-5 space-y-3">
