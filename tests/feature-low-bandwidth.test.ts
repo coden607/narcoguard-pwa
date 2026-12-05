@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { test } from "node:test"
-import { clearDirectoryCache, fetchDirectory, isLowBandwidthActive, LOW_BANDWIDTH_CACHE, readLowBandwidthChoice, saveLowBandwidthChoice, systemSavesData } from "../lib/low-bandwidth"
+import { clearDirectoryCache, fetchDirectory, isLowBandwidthActive, LOW_BANDWIDTH_CACHE, needsLookupUrl, readLowBandwidthChoice, saveLowBandwidthChoice, systemSavesData } from "../lib/low-bandwidth"
 
 const memory = () => {
   const data = new Map<string, string>()
@@ -160,4 +160,17 @@ test("find help ignores stale refreshes, clears the cache on forget, and shows 5
   assert.match(source, /search !== searchGeneration\.current\) return/)
   assert.match(source, /clearDirectoryCache\(/)
   assert.match(source, /failed\?\.kinds/)
+})
+
+test("the needs-lookup URL skips fresh web leads in low-data mode", () => {
+  assert.equal(needsLookupUrl("13901", false), "/api/resources/needs?zip=13901")
+  assert.equal(needsLookupUrl("13901", true), "/api/resources/needs?zip=13901&web=0")
+})
+
+test("the Maslow automation follows low-data mode: web=0, no auto-refresh, labelled", async () => {
+  const source = await readFile(new URL("../components/guardian/maslow-resource-automation.tsx", import.meta.url), "utf8")
+  assert.match(source, /needsLookupUrl\(zip, lowData\)/)
+  assert.match(source, /LOW_BANDWIDTH_CHANGED_EVENT/)
+  assert.match(source, /low-data-toggle/)
+  assert.match(source, /Fresh web leads are skipped in low data mode/)
 })

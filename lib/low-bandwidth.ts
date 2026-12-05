@@ -48,6 +48,12 @@ export function isLowBandwidthActive(store: Store | undefined, connection: Conne
   return choice === undefined ? systemSavesData(connection) : choice === "on"
 }
 
+/** The needs-lookup URL for a ZIP. Low-data mode asks the server to skip the fresh
+ * web-leads round trip, so the answer is the directory lookup only. */
+export function needsLookupUrl(zip: string, lowData: boolean): string {
+  return `/api/resources/needs?zip=${encodeURIComponent(zip)}${lowData ? "&web=0" : ""}`
+}
+
 /** Removes every cached search, which includes keys carrying a ZIP or rounded coordinates. */
 export async function clearDirectoryCache(storage: { delete(name: string): Promise<boolean> } | undefined): Promise<void> {
   try { await storage?.delete(LOW_BANDWIDTH_CACHE) } catch { /* nothing cached, or CacheStorage blocked */ }
