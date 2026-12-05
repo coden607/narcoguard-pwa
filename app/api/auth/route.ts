@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 import { z } from "zod"
 import { clearSession, ensureProfile, getSession, isAppleSignInEnabled, isAuthConfigured, isGoogleSignInEnabled, resendSignup, requestPasswordReset, signIn, signUp, storeSession, type AuthFailure } from "@/lib/supabase-auth"
 import { emailRedirectUri, publicAuthOrigin, recoveryRedirectUri } from "@/lib/auth-origin"
-import { AUTH_EMAIL_COOLDOWN_SECONDS, RECOVERY_MAX_AGE_SECONDS, RECOVERY_VERIFIER_COOKIE, recoveryNotice, safeAuthDestination } from "@/lib/auth-recovery"
+import { AUTH_EMAIL_COOLDOWN_SECONDS, recoveryNotice, safeAuthDestination } from "@/lib/auth-recovery"
 import { EMAIL_NEXT_COOKIE, EMAIL_PKCE_COOKIE, challengeFor, createVerifier } from "@/lib/oauth-pkce"
 
 const schema = z.object({
@@ -82,9 +82,12 @@ export async function POST(request: Request) {
       if (until > Date.now()) return NextResponse.json({ error: 'Please wait before requesting another email.', retryAfter: Math.ceil((until - Date.now()) / 1000) }, { status: 429, headers: { 'Retry-After': String(Math.ceil((until - Date.now()) / 1000)), 'Cache-Control': 'private, no-store' } })
       store.set(cooldownName, String(Date.now() + AUTH_EMAIL_COOLDOWN_SECONDS * 1000), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/auth', maxAge: AUTH_EMAIL_COOLDOWN_SECONDS })
       if (input.action === 'reset-password') {
-        const verifier = createVerifier()
-        store.set(RECOVERY_VERIFIER_COOKIE, verifier, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/auth', maxAge: RECOVERY_MAX_AGE_SECONDS })
-        await requestPasswordReset(input.email, `${recoveryRedirectUri(publicAuthOrigin(request))}`, await challengeFor(verifier))
+        // No PKCE verifier is stored: the reset link is usually opened in a mail
+        // app or a different browser than the one that requested it, where the
+        // verifier cookie does not exist. GoTrue returns the short-lived recovery
+        // session in the URL fragment instead; the recovery route turns it into
+        // an httpOnly cookie. See app/api/auth/recovery/route.ts.
+        await requestPasswordReset(input.email, `${recoveryRedirectUri(publicAuthOrigin(request))}`)
       } else {
         const verifier = createVerifier()
         const next = safeAuthDestination(input.next)

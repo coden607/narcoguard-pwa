@@ -15,7 +15,7 @@ export default function ResetPasswordPage() {
     fetch('/api/auth/password', { cache: 'no-store' }).then(r => r.json()).then((data: { ready?: boolean }) => {
       if (!active) return
       setReady(data.ready === true)
-      setMessage(data.ready ? '' : 'This reset link has expired or was already used. Request a new link in this browser.')
+      setMessage(data.ready ? '' : 'This reset link has expired or was already used. Request a new link — it works in any browser — and open it within 10 minutes.')
     }).catch(() => { if (active) setMessage('Unable to check the reset link. Please reload to try again.') })
     return () => { active = false }
   }, [])

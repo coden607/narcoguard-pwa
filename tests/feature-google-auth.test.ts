@@ -322,6 +322,7 @@ test('concurrent refreshes share one token exchange', async () => {
 test('canonical production origin and cookie domain, and Google authorize URL stay exact', () => {
   assert.equal(publicAuthOrigin(new Request('https://narcoguard.app/api/auth/google')), 'https://www.narcoguard.app')
   assert.equal(publicAuthOrigin(new Request('https://www.narcoguard.app/api/auth/google')), 'https://www.narcoguard.app')
+  assert.equal(publicAuthOrigin(new Request('https://narcoguard-pwa.vercel.app/api/auth/google')), 'https://www.narcoguard.app')
   assert.equal(publicAuthOrigin(new Request('https://narcoguard-pwa-abc.vercel.app/api/auth/google')), 'https://narcoguard-pwa-abc.vercel.app')
   assert.equal(googleRedirectUri('https://www.narcoguard.app'), 'https://www.narcoguard.app/api/auth/callback/google')
   process.env.AUTH_URL = 'https://www.narcoguard.app'
