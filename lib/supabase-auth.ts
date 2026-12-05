@@ -59,11 +59,22 @@ function getSupabaseConfig() {
 }
 
 async function supabaseRequest(path: string, init: RequestInit = {}) {
-  const { url, key } = getSupabaseConfig()
-  const headers = new Headers(init.headers)
-  headers.set("apikey", key)
-  headers.set("Content-Type", "application/json")
-  return fetch(`${url}${path}`, { ...init, headers, cache: "no-store", signal: init.signal ?? AbortSignal.timeout(12_000) })
+  // A transport or config failure (wrong or unreachable Supabase URL, DNS,
+  // timeout) used to surface only as a bare 503 with nothing in the function
+  // logs, which made a broken auth backend invisible. Log the failing path and
+  // the error kind — never request bodies, emails, or tokens — then let the
+  // caller return its generic 503. Expected GoTrue errors (wrong password,
+  // unconfirmed email) are responses, not throws, and are not logged here.
+  try {
+    const { url, key } = getSupabaseConfig()
+    const headers = new Headers(init.headers)
+    headers.set("apikey", key)
+    headers.set("Content-Type", "application/json")
+    return await fetch(`${url}${path}`, { ...init, headers, cache: "no-store", signal: init.signal ?? AbortSignal.timeout(12_000) })
+  } catch (error) {
+    console.error("[auth] supabase request failed", path, error instanceof Error ? `${error.name}: ${error.message}` : "unknown error")
+    throw error
+  }
 }
 
 export async function signIn(email: string, password: string): Promise<AuthAttempt> {
