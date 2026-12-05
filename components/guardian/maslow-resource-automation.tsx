@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import type { Need } from "@/lib/guardian-stability"
 import { normalizePostalCode } from "@/lib/guardian-resources"
 import { MASLOW_LEVELS, resourceKindsForNeeds } from "@/lib/maslow-resources"
+import { orderKindsByTime, sortResourcesByOpenNow, timeBoostsForNeeds, type TimeSignals } from "@/lib/time-aware-needs"
 import { RESOURCE_LABELS, type NearbyResource, type ResourceKind } from "@/lib/resource-finder"
 import { cardSummary } from "@/lib/resource-display"
 import { upcomingOpeningWindows } from "@/lib/opening-hours"
@@ -58,9 +59,12 @@ type NeedsLookup = {
   kinds: Record<ResourceKind, KindLookup>
 }
 
-export function MaslowResourceAutomation({ needs, postalCode }: { needs: readonly Need[]; postalCode: string }) {
+export function MaslowResourceAutomation({ needs, postalCode, signals }: { needs: readonly Need[]; postalCode: string; signals?: TimeSignals }) {
   const zip = normalizePostalCode(postalCode)
   const kinds = resourceKindsForNeeds(needs)
+  const [now, setNow] = useState(() => new Date())
+  const boosts = useMemo(() => timeBoostsForNeeds(needs, now, signals), [needs, now, signals])
+  const orderedKinds = useMemo(() => orderKindsByTime(kinds, boosts), [kinds, boosts])
   const [request, setRequest] = useState<{ zip: string; data?: NeedsLookup; error?: string }>({ zip: "" })
   const [preferences, setPreferences] = useState<ResourcePreferences>(defaultResourcePreferences())
   const [feedback, setFeedback] = useState<ResourceFeedback[]>([])
@@ -134,15 +138,34 @@ export function MaslowResourceAutomation({ needs, postalCode }: { needs: readonl
     return () => window.clearInterval(timer)
   }, [zip])
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
   const ranked = useMemo(() => {
     if (!data) return null
     const next = {} as Record<ResourceKind, KindLookup>
     for (const kind of ALL_RESOURCE_KINDS) {
       const lookup = data.kinds[kind]
-      next[kind] = lookup ? { ...lookup, results: rankResources(lookup.results, preferences, feedback) } : { status: "unavailable", results: [], fallback: [] }
+      next[kind] = lookup ? { ...lookup, results: sortResourcesByOpenNow(rankResources(lookup.results, preferences, feedback), now) } : { status: "unavailable", results: [], fallback: [] }
     }
     return next
-  }, [data, preferences, feedback])
+  }, [data, preferences, feedback, now])
+
+  // The pinned "right now" strip: the nearest listed option for each time-boosted need,
+  // with the plain-language reason it matters now. Listings are directory data, never a
+  // promise of a bed, meal, or appointment — the reason says so where it matters.
+  const rightNow = useMemo(() => {
+    if (!ranked) return []
+    return boosts.flatMap((boost) => {
+      for (const kind of boost.kinds) {
+        const top = ranked[kind]?.results[0]
+        if (top) return [{ boost, kind, top }]
+      }
+      return []
+    }).slice(0, 2)
+  }, [boosts, ranked])
 
   const updatePreferences = (next: ResourcePreferences) => {
     saveResourcePreferences(window.localStorage, next)
@@ -255,8 +278,22 @@ export function MaslowResourceAutomation({ needs, postalCode }: { needs: readonl
         </div>}
       </div>
 
+      {ranked && rightNow.length > 0 && <div className="rounded-lg border border-primary/30 p-4 space-y-2" role="status" data-testid="right-now-strip">
+        <p className="font-medium">Most useful right now</p>
+        <ul className="space-y-2 text-sm">{rightNow.map(({ boost, kind, top }) => {
+          const summary = cardSummary(top, now)
+          return <li key={kind}>
+            <strong>{RESOURCE_LABELS[kind]}: {top.name}</strong>
+            {top.distanceMiles !== undefined && <span> · {top.distanceMiles} mi</span>}
+            <span> · <span className={`font-semibold ${CHIP_TONE_CLASS[summary.chip.tone]}`}>{summary.chip.label}</span></span>
+            <span className="block text-muted-foreground">{boost.reason}</span>
+            <span className="block text-xs text-muted-foreground">Source: {top.source}. Call first to confirm current availability, eligibility, price, and hours.</span>
+          </li>
+        })}</ul>
+      </div>}
+
       {ranked && MASLOW_LEVELS.map((level) => {
-        let levelKinds = (level.kinds as readonly ResourceKind[]).filter((kind) => kinds.includes(kind))
+        let levelKinds = orderedKinds.filter((kind) => (level.kinds as readonly ResourceKind[]).includes(kind))
         if (preferences.preferFreeFood) levelKinds = [...levelKinds].sort((a,b)=>a==="food"?-1:b==="food"?1:a==="quick-meal"?1:b==="quick-meal"?-1:0)
         if (levelKinds.length === 0) return null
         return (
