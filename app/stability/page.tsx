@@ -25,6 +25,7 @@ import { PredictedResourceWatchPanel } from "@/components/resources/predicted-re
 import { notifyGuardianChange, useGuardianState, useLocalDate } from "@/lib/hooks/use-guardian-state"
 import { nextRouteAwarePlan } from "@/lib/route-aware-planning"
 import { buildBriefing } from "@/lib/guardian-briefing"
+import { breakWindow } from "@/lib/guardian-breaks"
 import { RouteAwareResourcePlanner } from "@/components/guardian/route-aware-resource-planner"
 
 const names: Record<Need, string> = {
@@ -80,6 +81,7 @@ export default function StabilityPage() {
   const telephone = state.supportPhone.replace(/[^\d+]/g, "")
   const routeAwarePlan = nextRouteAwarePlan(state.plan, { date: now, time: clockTime })
   const briefing = buildBriefing(state.entries, state.plan, { date: now, time: clockTime })
+  const breaks = breakWindow(state.plan, { date: now, time: clockTime })
 
   const updateCheckIn = (need: Need, status: NeedStatus | undefined) => {
     const needs = { ...today.needs }
@@ -114,6 +116,15 @@ export default function StabilityPage() {
         </li>)}</ul>
         <p className="text-xs text-muted-foreground">This briefing only repeats what you logged and planned. Unanswered means unknown — nothing here is a prediction.</p>
       </section>
+      {breaks && <section className="border rounded-xl p-5 space-y-3" aria-live="polite" data-testid="guardian-breaks">
+        <h2 className="text-xl font-semibold">{breaks.isBreak ? `Your break is in about ${breaks.minutesUntil} minutes` : `Next up: ${breaks.nextItem.title}`}</h2>
+        <p>{breaks.isBreak
+          ? `Your plan has ${breaks.nextItem.title} at ${breaks.nextItem.time}.`
+          : `${breaks.nextItem.title} is at ${breaks.nextItem.time} — about ${breaks.minutesUntil} minutes from now.`}</p>
+        <p className="font-medium">What could fit in that time:</p>
+        <ul className="list-disc pl-5 space-y-1">{breaks.fits.map((fit) => <li key={fit}>{fit}</li>)}</ul>
+        <p className="text-xs text-muted-foreground">Times come from your plan. NarcoGuard doesn’t know travel times — check before you go.</p>
+      </section>}
       <section className="border rounded-xl p-5 space-y-4">
         <h2 className="text-xl font-semibold">Today’s check-in</h2>
         <p className="text-sm text-muted-foreground">Unanswered means unknown. “Need help” opens resource paths below.</p>
