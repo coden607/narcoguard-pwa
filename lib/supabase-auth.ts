@@ -94,11 +94,33 @@ export async function resendSignup(email: string, redirectTo?: string, challenge
   return attempt.error
 }
 
-export async function requestPasswordReset(email: string, redirectTo: string, challenge: string): Promise<AuthFailure | null> {
+/**
+ * Asks GoTrue to email a password-reset link. Deliberately no PKCE challenge:
+ * the link is usually opened in a mail app or a different browser than the one
+ * that requested it, where the PKCE verifier cookie does not exist. Without a
+ * challenge GoTrue returns the short-lived recovery session in the URL fragment
+ * of the redirect target, and the recovery route turns it into an httpOnly
+ * cookie. The session lasts 10 minutes, is single-purpose, and is revoked
+ * after the password changes.
+ */
+export async function requestPasswordReset(email: string, redirectTo: string): Promise<AuthFailure | null> {
   const response = await supabaseRequest(`/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
-    method: "POST", body: JSON.stringify({ email, code_challenge: challenge, code_challenge_method: "s256" }),
+    method: "POST", body: JSON.stringify({ email }),
   })
   return response.ok ? null : (await parseAuthAttempt(response)).error
+}
+
+/** Confirms a recovery access token belongs to a real user; returns the user id or null. */
+export async function validateRecoverySession(accessToken: string): Promise<string | null> {
+  if (!accessToken) return null
+  try {
+    const response = await supabaseRequest("/auth/v1/user", { headers: { Authorization: `Bearer ${accessToken}` } })
+    if (!response.ok) return null
+    const user = (await response.json().catch(() => null)) as { id?: unknown } | null
+    return typeof user?.id === "string" && user.id ? user.id : null
+  } catch {
+    return null
+  }
 }
 
 export async function updatePassword(accessToken: string, password: string): Promise<AuthFailure | null> {

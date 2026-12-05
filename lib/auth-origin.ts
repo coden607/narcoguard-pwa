@@ -4,7 +4,9 @@ export const AUTH_CALLBACK_APPLE_PATH = "/api/auth/callback/apple"
 export const AUTH_CALLBACK_EMAIL_PATH = "/api/auth/callback"
 export const AUTH_RECOVERY_PATH = "/api/auth/recovery"
 export const PRODUCTION_ORIGIN = "https://www.narcoguard.app"
-const PRODUCTION_HOSTS = new Set(["www.narcoguard.app", "narcoguard.app"])
+/** The old Vercel alias is not a home for auth: anything that arrives on it belongs on www. */
+export const LEGACY_ALIAS_HOST = "narcoguard-pwa.vercel.app"
+const PRODUCTION_HOSTS = new Set(["www.narcoguard.app", "narcoguard.app", LEGACY_ALIAS_HOST])
 
 export function configuredAuthOrigin(): string {
   const raw = process.env.AUTH_URL || process.env.NEXT_PUBLIC_APP_URL
