@@ -52,11 +52,19 @@ export function NeedsNow() {
   }, [plan])
   const lowData = useMemo(() => {
     if (typeof window === "undefined") return false
-    return isLowBandwidthActive(window.localStorage, (navigator as Navigator & { connection?: { saveData?: boolean } }).connection)
+    try {
+      return isLowBandwidthActive(window.localStorage, (navigator as Navigator & { connection?: { saveData?: boolean } }).connection)
+    } catch {
+      // Storage can be blocked (private mode, denied permissions): low-data
+      // mode is unknowable, so behave as if it were off and stay hidden.
+      return false
+    }
   }, [])
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setState(readGuardianState(window.localStorage)), 0)
+    const timer = window.setTimeout(() => {
+      try { setState(readGuardianState(window.localStorage)) } catch { /* storage blocked; stay hidden */ }
+    }, 0)
     return () => window.clearTimeout(timer)
   }, [])
 
