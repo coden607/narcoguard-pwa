@@ -88,7 +88,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     </div><nav id="mobile-nav" className={cn("mobile-nav", open && "is-open")} aria-label="Mobile navigation" aria-hidden={!open}>{links.map(({ href, label, icon: Icon }) => <Link key={href} href={href} tabIndex={open ? 0 : -1} aria-current={isActive(href) ? "page" : undefined} onClick={() => setOpen(false)} className={cn("nav-link", isActive(href) && "is-active")}><Icon aria-hidden="true" />{label}</Link>)}</nav></header>
     {!isEmergencyPrimary(pathname) && <div className="mx-auto w-full max-w-7xl px-4 pt-4" data-funding-banner="" data-testid="funding-banner">
       <div className="grid min-w-0 gap-3 rounded-2xl border border-primary/30 bg-background/85 p-3 shadow-2xl backdrop-blur md:grid-cols-2 [&>a]:min-w-0 [&>a]:text-base sm:[&>a]:text-2xl">
-        <a href="https://narcoguard.app" className="flex min-h-20 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 px-4 text-center font-orbitron text-2xl font-black tracking-wide text-primary hover:bg-primary/20 sm:text-3xl">
+        <a href="https://www.narcoguard.app" className="flex min-h-20 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 px-4 text-center font-orbitron text-2xl font-black tracking-wide text-primary hover:bg-primary/20 sm:text-3xl">
           NARCOGUARD.APP
         </a>
         <a href="https://www.gofundme.com/f/save-lives-with-narcoguard-ng2pro-watches" target="_blank" rel="noopener noreferrer" className="flex min-h-20 items-center justify-center rounded-xl bg-green-500 px-4 text-center font-orbitron text-2xl font-black tracking-wide text-black shadow-[0_0_36px_rgba(34,197,94,0.35)] hover:bg-green-400 sm:text-3xl">
