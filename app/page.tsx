@@ -258,6 +258,7 @@ export default function DashboardPage() {
             <p className="text-sm text-muted-foreground mb-3">Opt-in check-ins for food, sleep and everyday needs, with a next-day plan and resource starting points.</p>
             <Link href="/stability"><Button variant="outline">Open my needs planner</Button></Link>
             <Link href="/emergency-sheet" className="ml-3 underline text-sm">Print my emergency sheet</Link>
+            <Link href="/app-lock" className="ml-3 underline text-sm">Lock the app with a PIN</Link>
             <Link href="/constitution" className="ml-3 underline text-sm">Read the founding Constitution</Link>
           </div>
           <div className="rounded-xl border border-primary/30 p-5">
