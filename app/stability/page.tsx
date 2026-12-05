@@ -24,6 +24,7 @@ import { MaslowResourceAutomation } from "@/components/guardian/maslow-resource-
 import { PredictedResourceWatchPanel } from "@/components/resources/predicted-resource-watch-panel"
 import { notifyGuardianChange, useGuardianState, useLocalDate } from "@/lib/hooks/use-guardian-state"
 import { nextRouteAwarePlan } from "@/lib/route-aware-planning"
+import { buildBriefing } from "@/lib/guardian-briefing"
 import { RouteAwareResourcePlanner } from "@/components/guardian/route-aware-resource-planner"
 
 const names: Record<Need, string> = {
@@ -78,6 +79,7 @@ export default function StabilityPage() {
   const resourceNeeds = [...new Set([...needsHelp, ...suggested, ...proactiveNeeds, ...learnedNeeds, ...neuralNeeds])]
   const telephone = state.supportPhone.replace(/[^\d+]/g, "")
   const routeAwarePlan = nextRouteAwarePlan(state.plan, { date: now, time: clockTime })
+  const briefing = buildBriefing(state.entries, state.plan, { date: now, time: clockTime })
 
   const updateCheckIn = (need: Need, status: NeedStatus | undefined) => {
     const needs = { ...today.needs }
@@ -103,6 +105,14 @@ export default function StabilityPage() {
           <Button variant="outline" onClick={() => update({ ...state, paused: !state.paused })}>{state.paused ? "Resume" : "Pause"}</Button>
           <Button variant="destructive" onClick={() => { if (window.confirm("Erase all Guardian check-ins, goals, plans and support contact from this browser?")) { clearGuardianState(window.localStorage); notifyGuardianChange() } }}>Erase all Guardian data</Button>
         </div>
+      </section>
+      <section className="border rounded-xl p-5 space-y-3" aria-live="polite" data-testid="guardian-briefing">
+        <h2 className="text-xl font-semibold">{briefing.heading}</h2>
+        <ul className="space-y-2">{briefing.lines.map((line, index) => <li key={index} className="rounded-lg border p-3">
+          <span>{line.text}</span>
+          <span className="block text-xs text-muted-foreground mt-1">From {line.source.toLowerCase()}.</span>
+        </li>)}</ul>
+        <p className="text-xs text-muted-foreground">This briefing only repeats what you logged and planned. Unanswered means unknown — nothing here is a prediction.</p>
       </section>
       <section className="border rounded-xl p-5 space-y-4">
         <h2 className="text-xl font-semibold">Today’s check-in</h2>
