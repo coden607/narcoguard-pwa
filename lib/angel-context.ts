@@ -1,6 +1,7 @@
 import type { DailyLifeState } from "./daily-life"
 import type { LifeSupportState } from "./life-support"
 import type { ResourcePreferences } from "./resource-personalization"
+import { memoryFactsToContext, type AngelMemoryFact } from "./angel-memory"
 
 export interface AngelLocalContext {
   topGoal?: string
@@ -16,6 +17,7 @@ export function buildAngelLocalContext(
   support: LifeSupportState,
   resources: ResourcePreferences,
   nowDate: string,
+  memory: AngelMemoryFact[] = [],
 ): AngelLocalContext {
   const upcoming = daily.schedule
     .filter((item) => !item.done && item.date >= nowDate)
@@ -33,12 +35,19 @@ export function buildAngelLocalContext(
   if (resources.maxDistanceMiles !== null) resourcePreferences.push(`Prefer options within ${resources.maxDistanceMiles} miles.`)
   if (resources.preferFreeFood) resourcePreferences.push("Prefer free/community food before paid quick-meal options.")
 
+  // Memory facts the person approved, merged into the same fields (deduped, capped).
+  const remembered = memoryFactsToContext(memory)
+  const merge = (base: string[], extra?: string[]) => [...new Set([...base, ...(extra ?? [])])]
+  const constraints = merge(support.constraints, remembered.constraints).slice(0, 12)
+  const mergedRoutines = merge(routines, remembered.routines).slice(0, 8)
+  const mergedTransport = merge(transport, remembered.transport).slice(0, 3)
+
   return {
     ...(support.topGoal ? { topGoal:support.topGoal.slice(0,200) } : {}),
-    ...(support.constraints.length ? { constraints:support.constraints.slice(0,12) } : {}),
+    ...(constraints.length ? { constraints } : {}),
     ...(upcoming.length ? { upcoming } : {}),
-    ...(routines.length ? { routines } : {}),
-    ...(transport.length ? { transport } : {}),
+    ...(mergedRoutines.length ? { routines: mergedRoutines } : {}),
+    ...(mergedTransport.length ? { transport: mergedTransport } : {}),
     ...(resourcePreferences.length ? { resourcePreferences } : {}),
   }
 }

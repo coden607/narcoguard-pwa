@@ -26,6 +26,7 @@ import { readDailyLifeState } from "@/lib/daily-life"
 import { readLifeSupportState } from "@/lib/life-support"
 import { readResourcePreferences } from "@/lib/resource-personalization"
 import { angelContextHasContent, buildAngelLocalContext } from "@/lib/angel-context"
+import { addAngelMemoryFact, readAngelMemory } from "@/lib/angel-memory"
 import { beginAngelAttempt, finishAngelAttempt, type AngelPendingTurn } from "@/lib/angel-pending"
 import { angelActivitySteps, type AngelActivityPhase } from "@/lib/angel-activity"
 import { AngelActivity } from "@/components/ai/angel-activity"
@@ -116,6 +117,7 @@ export function AngelAI({ compact = false, mode = "angel" }: { compact?: boolean
   const [locationNote, setLocationNote] = useState<string>()
   // Where to search is remembered on this phone only (rounded), so it is entered once; one tap forgets it.
   const [rememberPlace, setRememberPlace] = useState(true)
+  const [memoryNote, setMemoryNote] = useState<Record<string, string>>({})
 
   useEffect(() => { messagesRef.current = messages }, [messages])
 
@@ -367,6 +369,13 @@ export function AngelAI({ compact = false, mode = "angel" }: { compact?: boolean
   }
   const toggleRemember = (remember: boolean) => { setRememberPlace(remember); saveRememberChoice(browserStorage(), remember) }
 
+  // Remember a fact the person explicitly approved, as a constraint by default;
+  // the person can change its kind or switch it off on the Memory page.
+  const rememberMessage = (messageId: string, content: string) => {
+    const { added } = addAngelMemoryFact(browserStorage(), content, "constraint")
+    setMemoryNote((current) => ({ ...current, [messageId]: added ? "Saved to memory." : "Already remembered." }))
+  }
+
   /** Sends a message and returns what Angel should say back (safety notices first), or null on failure. */
   const send = async (text: string): Promise<string | null> => {
     const content = text.trim()
@@ -418,7 +427,8 @@ export function AngelAI({ compact = false, mode = "angel" }: { compact?: boolean
     setInput("")
     setError(undefined)
     let localContext
-    if (usePlanningContext) {
+    const memory = readAngelMemory(browserStorage())
+    if (usePlanningContext || memory.some((fact) => fact.enabled)) {
       const now = new Date()
       const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
       const context = buildAngelLocalContext(
@@ -426,6 +436,7 @@ export function AngelAI({ compact = false, mode = "angel" }: { compact?: boolean
         readLifeSupportState(browserStorage()),
         readResourcePreferences(browserStorage()),
         date,
+        memory,
       )
       if (angelContextHasContent(context)) localContext = context
     }
@@ -617,6 +628,7 @@ export function AngelAI({ compact = false, mode = "angel" }: { compact?: boolean
                 <input type="checkbox" checked={rememberPlace} onChange={(event) => toggleRemember(event.target.checked)} />
                 Remember my ZIP or approximate location on this phone
               </label>
+              <Link href="/memory" className="underline">What Angel remembers</Link>
               {(zip || location) && (
                 <Button type="button" variant="ghost" size="sm" onClick={forgetLocation} data-testid="angel-forget-place">Forget where I am</Button>
               )}
@@ -655,9 +667,15 @@ export function AngelAI({ compact = false, mode = "angel" }: { compact?: boolean
                 {message.notices?.map((notice) => (
                   <p key={notice} className="rounded-lg border border-destructive bg-destructive/10 p-3 text-sm font-semibold" role="alert">{notice}</p>
                 ))}
-                {message.content && (
+                {message.content && message.role === "user" ? (
+                  <div className="flex flex-col items-end gap-1 max-w-[85%] ml-auto">
+                    <p className="whitespace-pre-wrap rounded-2xl p-3 text-sm bg-primary text-primary-foreground">{message.content}</p>
+                    <button type="button" className="text-xs underline text-primary" onClick={() => rememberMessage(message.id, message.content)}>Remember this</button>
+                    {memoryNote[message.id] && <p className="text-xs text-muted-foreground" role="status">{memoryNote[message.id]} <Link href="/memory" className="underline">See what Angel remembers</Link></p>}
+                  </div>
+                ) : message.content ? (
                   <p className={`max-w-[85%] whitespace-pre-wrap rounded-2xl p-3 text-sm ${message.role === "user" ? "bg-primary text-primary-foreground" : "glass"}`}>{message.content}</p>
-                )}
+                ) : null}
                 {message.chart && <AngelLogChart chart={message.chart} />}
                 {message.resources && <AngelResourceCards resources={message.resources} />}
               </div>
