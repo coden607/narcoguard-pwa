@@ -1,7 +1,7 @@
 "use client"
 
 import { forgetPlace, PLACE_FORGOTTEN_EVENT, REMEMBER_PLACE_KEY, SAVED_PLACE_KEY, readRememberChoice, readSavedPlace, saveRememberChoice, savePlace, zipFromMessage } from "@/lib/saved-place"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { LocateFixed, Mic, MicOff, Send, Sparkles, Volume2, VolumeX } from "lucide-react"
@@ -30,8 +30,10 @@ import { addAngelMemoryFact, readAngelMemory } from "@/lib/angel-memory"
 import { beginAngelAttempt, finishAngelAttempt, type AngelPendingTurn } from "@/lib/angel-pending"
 import { angelActivitySteps, type AngelActivityPhase } from "@/lib/angel-activity"
 import { AngelActivity } from "@/components/ai/angel-activity"
+import { angelNeedSuggestions } from "@/lib/angel-need-suggestions"
 import { effectiveZip, readTravel } from "@/lib/travel-mode"
 import { browserStorage } from "@/lib/browser-storage"
+import { useGuardianState, useLocalDate } from "@/lib/hooks/use-guardian-state"
 
 interface ChatMessage {
   id: string
@@ -118,6 +120,16 @@ export function AngelAI({ compact = false, mode = "angel" }: { compact?: boolean
   // Where to search is remembered on this phone only (rounded), so it is entered once; one tap forgets it.
   const [rememberPlace, setRememberPlace] = useState(true)
   const [memoryNote, setMemoryNote] = useState<Record<string, string>>({})
+  const guardianState = useGuardianState()
+  const localToday = useLocalDate()
+  // One-tap suggestions from what the person already recorded in the Guardian planner.
+  // Angel mode only, not Life Compass. Each chip just sends a normal message; Angel's
+  // existing find_resources tool does the search. Nothing is sent on its own.
+  const needSuggestions = useMemo(() => {
+    if (isCompass || !guardianState || !localToday) return []
+    const today = guardianState.entries.find((item) => item.date === localToday) ?? { date: localToday, needs: {} }
+    return angelNeedSuggestions(guardianState, today, new Date())
+  }, [guardianState, localToday, isCompass])
 
   useEffect(() => { messagesRef.current = messages }, [messages])
 
@@ -562,6 +574,15 @@ export function AngelAI({ compact = false, mode = "angel" }: { compact?: boolean
                 {handsFree ? "Angel listens, answers out loud, and keeps listening." : "One tap — Angel listens, answers out loud, and keeps listening."}
               </span>
             </Button>
+          )}
+
+          {needSuggestions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2" data-testid="angel-need-suggestions">
+              <span className="text-sm text-muted-foreground">From your planner:</span>
+              {needSuggestions.map((suggestion) => (
+                <Button key={suggestion.message} type="button" size="sm" variant="outline" disabled={busy || !!pending} onClick={() => void send(suggestion.message).then((answer) => { if (answer && readAloud) void voice.speak(answer) })}>{suggestion.message}</Button>
+              ))}
+            </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
