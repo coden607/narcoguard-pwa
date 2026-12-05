@@ -23,8 +23,15 @@ export function AppPinLock({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
 
+  // Read the PIN flag after mount (the same deferred-read pattern as the
+  // Guardian life-support tools): the value lives in browser storage, so it
+  // cannot be read during server render, and the lint rule forbids a
+  // synchronous setState inside an effect.
   useEffect(() => {
-    try { setLocked(hasAppPin(browserStorage())) } catch { setLocked(false) }
+    const timer = window.setTimeout(() => {
+      try { setLocked(hasAppPin(browserStorage())) } catch { setLocked(false) }
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [])
 
   if (!locked || (pathname && isEmergencyPrimary(pathname))) return <>{children}</>
