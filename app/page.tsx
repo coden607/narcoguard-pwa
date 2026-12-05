@@ -13,6 +13,7 @@ import { EmergencyButton } from "@/components/emergency/emergency-button"
 import { HeroNetworkStatus } from "@/components/hero/hero-network-status"
 import { AngelAI } from "@/components/ai/angel-ai"
 import { NGWatchStatus } from "@/components/watch/ng-watch-status"
+import { NeedsNow } from "@/components/dashboard/needs-now"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
 import {
@@ -249,6 +250,8 @@ export default function DashboardPage() {
         </HolographicCard>
 
         <EmergencyButton />
+
+        <NeedsNow />
 
         <HoloWatchShowcase title="Meet the NG concept watch" />
 
