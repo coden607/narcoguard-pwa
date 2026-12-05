@@ -27,6 +27,7 @@ import { nextRouteAwarePlan } from "@/lib/route-aware-planning"
 import { buildBriefing } from "@/lib/guardian-briefing"
 import { breakWindow } from "@/lib/guardian-breaks"
 import { budgetFoodOptions, foodBudgetLabel, WALK_MINUTES_PER_MILE_EACH_WAY } from "@/lib/guardian-food-budget"
+import { cravingSummary, cravingSupport } from "@/lib/guardian-cravings"
 import { RouteAwareResourcePlanner } from "@/components/guardian/route-aware-resource-planner"
 
 const names: Record<Need, string> = {
@@ -84,6 +85,8 @@ export default function StabilityPage() {
   const briefing = buildBriefing(state.entries, state.plan, { date: now, time: clockTime })
   const breaks = breakWindow(state.plan, { date: now, time: clockTime })
   const budgetOptions = budgetFoodOptions(state.postalCode)
+  const cravings = cravingSummary(state.entries, { date: now })
+  const cravingHelp = cravingSupport(today, state.plan, state.supportPhone, { date: now })
 
   const updateCheckIn = (need: Need, status: NeedStatus | undefined) => {
     const needs = { ...today.needs }
@@ -184,6 +187,18 @@ export default function StabilityPage() {
           </ul>
         </section>
       )}
+      <section className="border rounded-xl p-5 space-y-3" data-testid="guardian-cravings">
+        <h2 className="text-xl font-semibold">Craving check-ins</h2>
+        {cravings.checkedDays === 0
+          ? <p className="text-muted-foreground">No craving answers yet — the check-in above has an optional Craving field.</p>
+          : <p>Craving was strong on {cravings.strongDays} of the {cravings.checkedDays} {cravings.checkedDays === 1 ? "day" : "days"} you answered in the last 7 days.</p>}
+        {cravingHelp && <div className="space-y-2">
+          <p className="font-medium">{cravingHelp.headline}</p>
+          {cravingHelp.planItem && <p>One thing from your plan you could do now: {cravingHelp.planItem.title}{cravingHelp.planItem.time ? ` at ${cravingHelp.planItem.time}` : ""}.</p>}
+          {cravingHelp.supportPhone && <p><a href={`tel:${cravingHelp.supportPhone.replace(/[^\d+]/g, "")}`} className="underline text-primary">Call your support contact</a></p>}
+          <p className="text-xs text-muted-foreground">This comes from your own answers, not medical advice.</p>
+        </div>}
+      </section>
       <GuardianPreparednessPlan state={state} onChange={update} />
       <GuardianGentlePrompts state={state} today={today} now={{ date: now, time: clockTime }} onChange={update} />
       <AdaptiveGuardianPanel state={state} today={today} onChange={update} />
