@@ -26,6 +26,7 @@ import { notifyGuardianChange, useGuardianState, useLocalDate } from "@/lib/hook
 import { nextRouteAwarePlan } from "@/lib/route-aware-planning"
 import { buildBriefing } from "@/lib/guardian-briefing"
 import { breakWindow } from "@/lib/guardian-breaks"
+import { budgetFoodOptions, foodBudgetLabel, WALK_MINUTES_PER_MILE_EACH_WAY } from "@/lib/guardian-food-budget"
 import { RouteAwareResourcePlanner } from "@/components/guardian/route-aware-resource-planner"
 
 const names: Record<Need, string> = {
@@ -82,6 +83,7 @@ export default function StabilityPage() {
   const routeAwarePlan = nextRouteAwarePlan(state.plan, { date: now, time: clockTime })
   const briefing = buildBriefing(state.entries, state.plan, { date: now, time: clockTime })
   const breaks = breakWindow(state.plan, { date: now, time: clockTime })
+  const budgetOptions = budgetFoodOptions(state.postalCode)
 
   const updateCheckIn = (need: Need, status: NeedStatus | undefined) => {
     const needs = { ...today.needs }
@@ -265,6 +267,22 @@ export default function StabilityPage() {
           <input disabled={state.paused} inputMode="numeric" maxLength={10} className="block bg-background border rounded p-2" value={state.postalCode} onChange={(event) => update({ ...state, postalCode: event.target.value })} placeholder="ZIP code" />
         </label>
         {state.postalCode && !normalizePostalCode(state.postalCode) && <p className="text-sm">Enter a five-digit US ZIP code, or leave it blank.</p>}
+        <div className="border rounded-xl p-5 space-y-3" data-testid="guardian-food-budget">
+          <h3 className="font-semibold">Food budget for today</h3>
+          <p className="text-sm">{foodBudgetLabel(state.foodBudgetCents)}</p>
+          <label className="block text-sm">Food budget (optional, whole dollars)
+            <input disabled={state.paused} type="number" min="0" max="1000" step="1" className="block bg-background border rounded p-2 w-28" value={state.foodBudgetCents === undefined ? "" : Math.round(state.foodBudgetCents / 100)} onChange={(event) => {
+              const value = event.target.value
+              update({ ...state, foodBudgetCents: value === "" ? undefined : Math.min(1000, Math.max(0, Math.round(Number(value)))) * 100 })
+            }} />
+          </label>
+          <ul className="space-y-2">{budgetOptions.map((option) => <li key={option.url}>
+            <a href={option.url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{option.title} ↗</a>
+            {option.free && <span className="ml-2 text-xs font-medium text-green-400">Free</span>}
+            <span className="block text-sm text-muted-foreground">{option.description}</span>
+          </li>)}</ul>
+          <p className="text-xs text-muted-foreground">Walking is about {WALK_MINUTES_PER_MILE_EACH_WAY} minutes a mile each way — a place a mile away is about a 40-minute round trip. Distances on the listings below come from the directory; check prices before you buy.</p>
+        </div>
         {needsHelp.length === 0 && <p className="text-muted-foreground">Mark a need above to see relevant starting points.</p>}
         <RouteAwareResourcePlanner plan={routeAwarePlan} />
       <MaslowResourceAutomation needs={resourceNeeds} postalCode={state.postalCode} signals={{ cravingStrong: today.craving === "strong", sleepHours: today.sleepHours }} />
