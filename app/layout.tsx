@@ -6,6 +6,7 @@ import { Orbitron, Inter } from "next/font/google"
 import Script from "next/script"
 import { Analytics } from "@vercel/analytics/next"
 import { SiteChrome } from "@/components/site-chrome"
+import { AppPinLock } from "@/components/app-pin-lock"
 import { SITE_URL } from "@/lib/site-url"
 import { THEME_INIT_SCRIPT } from "@/lib/theme"
 import "./globals.css"
@@ -89,7 +90,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       </head>
       <body className="font-sans antialiased">
-        <SiteChrome>{children}</SiteChrome>
+        <AppPinLock><SiteChrome>{children}</SiteChrome></AppPinLock>
         {process.env.VERCEL ? <Analytics /> : null}
         <InstallPrompt />
         <ServiceWorkerRegister initialVersion={process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || "local"} />
