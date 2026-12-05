@@ -62,8 +62,7 @@ NEXT_PUBLIC_API_URL=https://narcoguard.app/api
 
 # Optional: Add real API keys for production features
 # OPENAI_API_KEY=sk-...
-# TWILIO_ACCOUNT_SID=...
-# TWILIO_AUTH_TOKEN=...
+# Contact texts are off: no SMS provider is configured.
 \`\`\`
 
 ### Post-Deployment Checklist

@@ -385,7 +385,7 @@ navigator.serviceWorker.getRegistrations().then(console.log)
 
 ### Phase 2: Real Integrations (Week 2-3)
 - Connect real database (Supabase/Neon)
-- Add SMS notifications (Twilio)
+- Add SMS notifications (no provider configured)
 - Integrate NG Watch API
 - Add AI assistant (OpenAI)
 
@@ -424,7 +424,7 @@ navigator.serviceWorker.getRegistrations().then(console.log)
 **The app currently:**
 - ✅ Runs without inventing mock vitals, heroes, donations, or locations
 - ✅ Keeps provider-backed features off until their keys are set
-- ✅ Calls 911 and uses consented contact texts when Twilio is configured
+- ✅ Calls 911; consented contact texts stay off until a texting service is connected
 - ✅ Ready for real integrations when you're ready
 
 **When adding real services:**

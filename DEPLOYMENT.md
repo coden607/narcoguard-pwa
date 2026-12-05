@@ -137,9 +137,7 @@ SUPABASE_SERVICE_ROLE_KEY=your_service_key
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_xxx
 STRIPE_SECRET_KEY=sk_live_xxx
 
-# Twilio (for SMS notifications)
-TWILIO_ACCOUNT_SID=your_sid
-TWILIO_AUTH_TOKEN=your_token
+# Contact texts are off: no SMS provider is configured .
 \`\`\`
 
 Add these in Vercel:

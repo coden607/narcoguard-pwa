@@ -12,9 +12,6 @@ export const env = {
 
   // External services — server-side only. Features that need these stay off until the
   // matching provider variables are set; nothing here invents fallback data.
-  TWILIO_SID: process.env.TWILIO_ACCOUNT_SID || "",
-  TWILIO_TOKEN: process.env.TWILIO_AUTH_TOKEN || "",
-  TWILIO_PHONE: process.env.TWILIO_PHONE_NUMBER || "",
   SENDGRID_KEY: process.env.SENDGRID_API_KEY || "",
   OPENAI_KEY: process.env.OPENAI_API_KEY || "",
 

@@ -221,7 +221,7 @@ vercel logs [deployment-url]
 
 1. **Add Real Integrations** (when ready):
    - Connect database (Supabase/Neon)
-   - Add SMS service (Twilio)
+   - Add SMS service (provider not yet chosen)
    - Integrate NG Watch API
    - Add AI services (OpenAI)
 
