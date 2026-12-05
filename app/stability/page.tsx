@@ -28,6 +28,7 @@ import { buildBriefing } from "@/lib/guardian-briefing"
 import { breakWindow } from "@/lib/guardian-breaks"
 import { budgetFoodOptions, foodBudgetLabel, WALK_MINUTES_PER_MILE_EACH_WAY } from "@/lib/guardian-food-budget"
 import { cravingSummary, cravingSupport } from "@/lib/guardian-cravings"
+import { lastTimeChain } from "@/lib/guardian-last-time"
 import { RouteAwareResourcePlanner } from "@/components/guardian/route-aware-resource-planner"
 
 const names: Record<Need, string> = {
@@ -87,6 +88,7 @@ export default function StabilityPage() {
   const budgetOptions = budgetFoodOptions(state.postalCode)
   const cravings = cravingSummary(state.entries, { date: now })
   const cravingHelp = cravingSupport(today, state.plan, state.supportPhone, { date: now })
+  const lastTime = lastTimeChain(state.entries, { date: now })
 
   const updateCheckIn = (need: Need, status: NeedStatus | undefined) => {
     const needs = { ...today.needs }
@@ -198,6 +200,15 @@ export default function StabilityPage() {
           {cravingHelp.supportPhone && <p><a href={`tel:${cravingHelp.supportPhone.replace(/[^\d+]/g, "")}`} className="underline text-primary">Call your support contact</a></p>}
           <p className="text-xs text-muted-foreground">This comes from your own answers, not medical advice.</p>
         </div>}
+      </section>
+      <section className="border rounded-xl p-5 space-y-3" data-testid="guardian-last-time">
+        <h2 className="text-xl font-semibold">What happened last time</h2>
+        {lastTime
+          ? <>
+            <p>On {lastTime.triggerDate} — {lastTime.triggerLabel}. The next day you checked in ({lastTime.nextDate}) you logged: {lastTime.nextLines.join("; ")}.</p>
+            <p className="text-xs text-muted-foreground">This describes your entries; it doesn’t prove one thing caused the other.</p>
+          </>
+          : <p className="text-muted-foreground">Not enough history yet — log a few check-ins and this card will show what happened the day after a hard day.</p>}
       </section>
       <GuardianPreparednessPlan state={state} onChange={update} />
       <GuardianGentlePrompts state={state} today={today} now={{ date: now, time: clockTime }} onChange={update} />
