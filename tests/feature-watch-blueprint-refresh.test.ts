@@ -9,7 +9,7 @@ test("the public watch page shows concept renders without engineering detail", (
   const watch = readFileSync("app/watch/page.tsx", "utf8")
 
   assert.match(sw, /"\/watch"/)
-  assert.match(sw, /narcoguard-shell-v21/)
+  assert.match(sw, /narcoguard-shell-v22/)
   assert.match(watch, /ng-rev5-hero-titanium\.jpg\?rev=titanium-solar-2026-11-18/)
   // Fully assembled finished-product renders; no exploded internals on the public watch page.
   for (const render of ["ng-finished-ng46-titanium", "ng-finished-ng40-rose", "ng-finished-caseback"]) {

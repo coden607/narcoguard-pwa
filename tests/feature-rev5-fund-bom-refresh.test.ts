@@ -27,7 +27,7 @@ test("the Rev 5 BOM and design model live only in the private hardware repo", ()
 test("installed PWA refreshes Support and icon URLs with shell v17", () => {
   const sw = read("public/sw.js")
   const manifest = read("app/manifest.ts")
-  assert.match(sw, /narcoguard-shell-v21/)
+  assert.match(sw, /narcoguard-shell-v22/)
   assert.match(sw, /"\/fund"/)
   assert.match(sw, /icon-192\.png\?v=9/)
   assert.match(manifest, /icon-192\.png\?v=9/)
