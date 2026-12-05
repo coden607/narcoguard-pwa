@@ -37,9 +37,9 @@ NarcoGuard began with one idea from Shannon Pillion Robinson, NarcoGuard's CFO: 
 
 ## Visit and contribute
 
-- [Public PWA](https://narcoguard-pwa.vercel.app)
-- [Guardian Stability planner](https://narcoguard-pwa.vercel.app/stability)
-- [Founding Constitution](https://narcoguard-pwa.vercel.app/constitution) — **founding draft, not yet ratified**
+- [Public PWA](https://www.narcoguard.app)
+- [Guardian Stability planner](https://www.narcoguard.app/stability)
+- [Founding Constitution](https://www.narcoguard.app/constitution) — **founding draft, not yet ratified**
 - [Repository](https://github.com/coden607/narcoguard-pwa)
 - Contact: [narcoguard607@gmail.com](mailto:narcoguard607@gmail.com)
 
@@ -49,7 +49,7 @@ The PWA demonstrates emergency guidance, wearable and community response concept
 
 The optional Guardian Stability page lets a person record daily needs, estimated sleep, personal goals, a task for tomorrow, and a support phone number. It suggests relevant public service directories such as 211 when a need is marked. Records stay in the browser's local storage; there is no account sync. A person can pause recording or erase planner data from that browser. A link to call a support person opens the phone dialer only when tapped. The page shows a descriptive count from answered entries after enough data is available, not a relapse prediction. Resources may be unavailable or have changed; verify with each provider.
 
-Site traffic is measured with Vercel Analytics. Guardian check-in answers, sleep, goals, ZIP code and contact number are not sent as custom analytics events. See the [privacy page](https://narcoguard-pwa.vercel.app/privacy) for browser-sharing and third-party-link details.
+Site traffic is measured with Vercel Analytics. Guardian check-in answers, sleep, goals, ZIP code and contact number are not sent as custom analytics events. See the [privacy page](https://www.narcoguard.app/privacy) for browser-sharing and third-party-link details.
 
 ## How NarcoGuard uses Maslow's hierarchy of needs
 
