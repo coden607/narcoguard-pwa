@@ -19,7 +19,7 @@ export interface GuardianState {
   enabled: boolean; paused: boolean; postalCode: string; supportPhone: string; goals: string[]; entries: CheckIn[]; plan: PlanItem[]; journal: JournalEntry[]; preparedness: PreparednessItem[]; promptWindows: PromptWindow[]
   escalationEnabled: boolean; escalationThreshold: number
   adaptiveLearningEnabled: boolean; patternAlertsEnabled: boolean; alertNeeds: Need[]; rewardEnabled: boolean
-  rewardCategories: RewardCategory[]; rewardMilestoneStep: number
+  rewardCategories: RewardCategory[]; rewardMilestoneStep: number; foodBudgetCents?: number
 }
 export interface GuardianStorage { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void }
 export interface PatternInsight { trigger: Need; companion: Need; observed: number; answered: number; percent: number }
@@ -105,6 +105,7 @@ export function readGuardianState(storage: GuardianStorage): GuardianState {
       rewardEnabled: value.rewardEnabled === true,
       rewardCategories: Array.isArray(value.rewardCategories) ? value.rewardCategories.filter((category: unknown): category is RewardCategory => REWARD_CATEGORIES.includes(category as RewardCategory)).slice(0, REWARD_CATEGORIES.length) : [...REWARD_CATEGORIES],
       rewardMilestoneStep: [25, 50, 100, 250].includes(Number(value.rewardMilestoneStep)) ? Number(value.rewardMilestoneStep) : 50,
+      foodBudgetCents: typeof value.foodBudgetCents === "number" && value.foodBudgetCents >= 0 && value.foodBudgetCents <= 100000 ? Math.round(value.foodBudgetCents) : undefined,
     }
   } catch { return defaultGuardianState() }
 }
