@@ -5,6 +5,7 @@ import type { Need } from "@/lib/guardian-stability"
 import { normalizePostalCode } from "@/lib/guardian-resources"
 import { MASLOW_LEVELS, resourceKindsForNeeds } from "@/lib/maslow-resources"
 import { orderKindsByTime, sortResourcesByOpenNow, timeBoostsForNeeds, type TimeSignals } from "@/lib/time-aware-needs"
+import { isLowBandwidthActive, LOW_BANDWIDTH_CHANGED_EVENT, needsLookupUrl, saveLowBandwidthChoice } from "@/lib/low-bandwidth"
 import { RESOURCE_LABELS, type NearbyResource, type ResourceKind } from "@/lib/resource-finder"
 import { cardSummary } from "@/lib/resource-display"
 import { upcomingOpeningWindows } from "@/lib/opening-hours"
@@ -76,6 +77,7 @@ export function MaslowResourceAutomation({ needs, postalCode, signals }: { needs
   const [verificationMethods, setVerificationMethods] = useState<Record<string, ResourceVerificationMethod>>({})
   const [verificationNotes, setVerificationNotes] = useState<Record<string, string>>({})
   const [offlineMapOn, setOfflineMapOn] = useState(false)
+  const [lowData, setLowData] = useState(false)
   const mapProvider = useMemo(() => configuredTileProvider(), [])
   const data = request.zip === zip ? request.data ?? null : null
   const error = request.zip === zip ? request.error ?? "" : ""
@@ -93,14 +95,21 @@ export function MaslowResourceAutomation({ needs, postalCode, signals }: { needs
       setWatchedKeys(readResourceChangeWatches(window.localStorage))
       setVerifications(readResourceVerifications(window.localStorage))
       setOfflineMapOn(Boolean(readOfflineMapOptIn(window.localStorage, mapProvider)))
+      setLowData(isLowBandwidthActive(window.localStorage, (navigator as Navigator & { connection?: { saveData?: boolean } }).connection))
     }, 0)
-    return () => window.clearTimeout(timer)
+    const followToggle = () => setLowData(isLowBandwidthActive(window.localStorage, (navigator as Navigator & { connection?: { saveData?: boolean } }).connection))
+    window.addEventListener(LOW_BANDWIDTH_CHANGED_EVENT, followToggle)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener(LOW_BANDWIDTH_CHANGED_EVENT, followToggle)
+    }
   }, [mapProvider])
 
   useEffect(() => {
     if (!zip) return
     const controller = new AbortController()
-    fetch("/api/resources/needs?zip=" + encodeURIComponent(zip), { cache: "no-store", signal: controller.signal })
+    // Low-data mode asks the server to skip the fresh web-leads round trip.
+    fetch(needsLookupUrl(zip, lowData), { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const body = await response.json() as NeedsLookup | { error?: string }
         if (!response.ok && !("kinds" in body)) throw new Error(body.error || "Resource lookup is unavailable.")
@@ -130,13 +139,13 @@ export function MaslowResourceAutomation({ needs, postalCode, signals }: { needs
         if (!controller.signal.aborted) setRequest({ zip, error: cause instanceof Error ? cause.message : "Resource lookup is unavailable." })
       })
     return () => controller.abort()
-  }, [zip, refreshTick])
+  }, [zip, refreshTick, lowData])
 
   useEffect(() => {
-    if (!zip) return
+    if (!zip || lowData) return
     const timer = window.setInterval(() => setRefreshTick((value) => value + 1), 15 * 60_000)
     return () => window.clearInterval(timer)
-  }, [zip])
+  }, [zip, lowData])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
@@ -246,7 +255,13 @@ export function MaslowResourceAutomation({ needs, postalCode, signals }: { needs
         <div className="flex flex-wrap gap-2 items-center">
           {loading && <p className="text-sm">Checking nearby public directories…</p>}
           <button type="button" className="text-sm underline text-primary" onClick={() => setRefreshTick((value) => value + 1)} disabled={loading}>Refresh known availability</button>
+          <button type="button" className="text-sm underline text-primary" aria-pressed={lowData} data-testid="low-data-toggle" onClick={() => {
+            const next = !lowData
+            saveLowBandwidthChoice(window.localStorage, next)
+            setLowData(next)
+          }}>Low data mode: {lowData ? "on" : "off"}</button>
         </div>
+        {lowData && <p className="text-xs text-muted-foreground">Fresh web leads are skipped in low data mode. Lists stay text-only; the lookup does not auto-refresh.</p>}
         {mapProvider && <div className="rounded border p-3 space-y-2" data-testid="offline-map-consent">
           <label className="flex gap-2 items-start text-sm font-medium">
             <input type="checkbox" className="mt-1" checked={offlineMapOn} onChange={(e) => setOfflineMaps(e.target.checked)} />
