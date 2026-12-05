@@ -4,9 +4,9 @@ Paste-ready campaign draft updated for the current NarcoGuard app and Rev 5 NG46
 
 ## Publish these links prominently
 
-# **LIVE APP — https://narcoguard.app**
+# **LIVE APP — https://www.narcoguard.app**
 
-# **WATCH SPECS + BLUEPRINTS — https://narcoguard.app/watch**
+# **WATCH SPECS + BLUEPRINTS — https://www.narcoguard.app/watch**
 
 # **GOFUNDME — https://www.gofundme.com/f/save-lives-with-narcoguard-ng2pro-watches**
 
@@ -38,9 +38,9 @@ Public URLs after deploy: `https://www.narcoguard.app/images/ng-rev5-hero-titani
 
 **Repeat these large clickable links near the top and bottom of the published campaign:**
 
-# **NARCOGUARD.APP — https://narcoguard.app**
+# **NARCOGUARD.APP — https://www.narcoguard.app**
 
-# **WATCH SPECS & BLUEPRINTS — https://narcoguard.app/watch**
+# **WATCH SPECS & BLUEPRINTS — https://www.narcoguard.app/watch**
 
 # **GOFUNDME — https://www.gofundme.com/f/save-lives-with-narcoguard-ng2pro-watches**
 
