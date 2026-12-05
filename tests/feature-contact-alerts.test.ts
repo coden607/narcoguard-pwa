@@ -3,7 +3,7 @@ import { test } from "node:test"
 import {
   INVITE_TTL_MS,
   alertMessage,
-  alertsConfig,
+  alertSigningSecret,
   cleanName,
   createRateLimiter,
   deliveryLabel,
@@ -20,14 +20,10 @@ import {
 
 const SECRET = "x".repeat(40)
 
-test("alerts stay off unless every setting is present and explicitly enabled", () => {
-  const full = { TWILIO_ACCOUNT_SID: "AC1", TWILIO_AUTH_TOKEN: "t", TWILIO_PHONE_NUMBER: "+16075550100", TWILIO_VERIFY_SERVICE_SID: "VA1", CONTACT_ALERTS_SECRET: SECRET, SMS_ALERTS_ENABLED: "true" }
-  assert.ok(alertsConfig(full))
-  assert.equal(alertsConfig({ ...full, SMS_ALERTS_ENABLED: "false" }), null)
-  assert.equal(alertsConfig({ ...full, CONTACT_ALERTS_SECRET: "short" }), null)
-  assert.equal(alertsConfig({ ...full, TWILIO_VERIFY_SERVICE_SID: "" }), null)
-  assert.equal(alertsConfig({ ...full, TWILIO_PHONE_NUMBER: "" }), null)
-  assert.ok(alertsConfig({ ...full, TWILIO_PHONE_NUMBER: "", TWILIO_MESSAGING_SERVICE_SID: "MG1" }))
+test("invite signing needs only a long enough secret; it does not need any provider", () => {
+  assert.equal(alertSigningSecret({ CONTACT_ALERTS_SECRET: SECRET }), SECRET)
+  assert.equal(alertSigningSecret({ CONTACT_ALERTS_SECRET: "short" }), null)
+  assert.equal(alertSigningSecret({}), null)
 })
 
 test("only valid US numbers are accepted and they are masked for display", () => {
@@ -83,10 +79,10 @@ test("alert text is fixed, says to call 911, explains STOP and only adds a valid
   assert.ok(alert.length <= 306, `alert is ${alert.length} characters (2 SMS segments max)`)
 })
 
-test("delivery labels treat STOP as opted out and failures plainly", () => {
+test("delivery labels read plainly; no provider-specific opt-out code remains", () => {
   assert.equal(deliveryLabel("delivered").state, "delivered")
   assert.equal(deliveryLabel("undelivered").state, "failed")
-  assert.equal(deliveryLabel("failed", 21610).state, "opted-out")
+  assert.equal(deliveryLabel("failed").state, "failed")
   assert.equal(deliveryLabel("queued").state, "pending")
 })
 

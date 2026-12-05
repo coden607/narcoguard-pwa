@@ -224,7 +224,7 @@ export function EmergencyContacts() {
           <li>Nothing is ever sent automatically. A text goes out only when you press send after seeing it.</li>
           <li>A contact receives alerts only after they open your invite, confirm their number with a code, and agree. They can reply STOP at any time.</li>
           <li>Contacts are saved only on this device, not on NarcoGuard servers. Anyone using this device can see them; clearing site data or the button below removes them.</li>
-          <li>Texts are sent through Twilio. Your location is included only if you tick the box, only in that text, and is not stored.</li>
+          <li>No texting service is connected, so no texts can be sent right now. When one is, your location is included only if you tick the box, only in that text, and is not stored.</li>
         </ul>
         {state.contacts.length > 0 && (
           <Button type="button" variant="outline" size="sm" onClick={() => { if (window.confirm("Remove all emergency contacts from this device?")) clearEmergencyContacts() }}>Remove all contacts from this device</Button>

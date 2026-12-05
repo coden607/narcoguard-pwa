@@ -23,9 +23,8 @@ export function alertMessage({ senderName, locationUrl, test }: { senderName: st
   return `NarcoGuard alert: ${senderName} pressed their help button and asked you to check on them now.${where} If you can't reach them or they may be in danger, call 911. Reply STOP to stop these texts.`
 }
 
-/** Twilio delivery states mapped to plain language; 21610 means the contact replied STOP. */
-export function deliveryLabel(status: string | undefined, errorCode?: number | null) {
-  if (errorCode === 21610) return { state: "opted-out" as const, label: "Opted out (replied STOP)" }
+/** Delivery states mapped to plain language. */
+export function deliveryLabel(status: string | undefined) {
   switch (status) {
     case "delivered":
       return { state: "delivered" as const, label: "Delivered" }

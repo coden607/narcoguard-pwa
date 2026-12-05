@@ -1,9 +1,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 
-// Emergency-contact text alerts, consent first:
+// Emergency-contact text alerts, consent first. Texts are OFF: no SMS provider is configured
+// no SMS provider is configured, so the verify, send and status routes answer 503 and the contacts
+// screen reports the feature as off. What stays, provider-independent, is the signing:
 // 1. The person adds a contact on their device and shares a signed invite link themselves.
-// 2. The contact opens the link, proves they own the number with a Twilio Verify code, and is
-//    shown a pairing code to give back to the person.
+// 2. Once a verification provider is wired, the contact opens the link, proves they own the
+//    number with a code, and is shown a pairing code to give back to the person.
 // 3. The pairing code turns the invite into a signed consent proof stored only on the person's
 //    device. Alerts go only to numbers inside valid proofs, with a fixed server-side message, and
 //    only when the person presses send after seeing a preview. NarcoGuard stores no contacts.
@@ -17,26 +19,11 @@ export type ConsentPayload = { k: "consent"; v: 1; p: string; n: string; s: stri
 export type SidPayload = { k: "sid"; v: 1; sid: string; p: string }
 type Payload = InvitePayload | ConsentPayload | SidPayload
 
-export interface AlertsConfig {
-  accountSid: string
-  authToken: string
-  from?: string
-  messagingServiceSid?: string
-  verifyServiceSid: string
-  secret: string
-}
-
-/** All settings must be present and SMS_ALERTS_ENABLED must be "true"; otherwise alerts are off. */
-export function alertsConfig(env: Record<string, string | undefined>): AlertsConfig | null {
-  const accountSid = env.TWILIO_ACCOUNT_SID
-  const authToken = env.TWILIO_AUTH_TOKEN
-  const from = env.TWILIO_PHONE_NUMBER || undefined
-  const messagingServiceSid = env.TWILIO_MESSAGING_SERVICE_SID || undefined
-  const verifyServiceSid = env.TWILIO_VERIFY_SERVICE_SID
+/** The signing secret is the only setting invite/pair signing needs; it is provider-independent. */
+export function alertSigningSecret(env: Record<string, string | undefined>): string | null {
   const secret = env.CONTACT_ALERTS_SECRET
-  if (env.SMS_ALERTS_ENABLED !== "true") return null
-  if (!accountSid || !authToken || !verifyServiceSid || !secret || secret.length < 32 || (!from && !messagingServiceSid)) return null
-  return { accountSid, authToken, from, messagingServiceSid, verifyServiceSid, secret }
+  if (!secret || secret.length < 32) return null
+  return secret
 }
 
 /** US numbers only (NANP), returned as E.164. */
@@ -109,7 +96,7 @@ export function locationLink(lat: unknown, lon: unknown) {
   return `https://maps.google.com/?q=${lat.toFixed(5)},${lon.toFixed(5)}`
 }
 
-/** Best-effort limiter for a single server instance; Twilio Verify adds its own per-number limits. */
+/** Best-effort limiter for a single server instance. */
 export function createRateLimiter(limit: number, windowMs: number) {
   const hits = new Map<string, number[]>()
   return (key: string, now = Date.now()) => {

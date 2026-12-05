@@ -171,11 +171,12 @@ export default function PrivacyPolicy() {
             <h2 className="text-2xl font-semibold text-foreground">Emergency contact texts</h2>
             <p>
               Contacts you add are saved only on your device. To create an invite, NarcoGuard signs the contact&apos;s name, number and
-              your name into the invite link; it does not keep a copy. Your contact confirms their number with a code that Twilio
-              texts them, and only then can you text them. When you press send, NarcoGuard passes the number and the fixed message
-              (plus a map link, only if you choose to include your location) to Twilio, which delivers it and keeps delivery records
-              under its own privacy policy. NarcoGuard logs only how many texts were accepted, never names, numbers, locations or
-              message text. Contacts can reply STOP to stop all NarcoGuard texts.
+              your name into the invite link; it does not keep a copy. Contact texts are switched off: no texting service is
+              connected, so no texts are sent and no contact details go to any messaging provider. When a service is connected,
+              your contact will confirm their number with a code before you can text them, and NarcoGuard will pass only the number
+              and the fixed message (plus a map link, only if you choose to include your location) to that service, which delivers
+              it and keeps delivery records under its own privacy policy. NarcoGuard logs only how many texts were accepted, never
+              names, numbers, locations or message text. Contacts can reply STOP to stop all NarcoGuard texts.
             </p>
           </section>
 
