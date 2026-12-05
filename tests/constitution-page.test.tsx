@@ -28,6 +28,32 @@ test("the founding draft protects a non-waivable person-led rights floor", () =>
   }
 })
 
+test("the proposed privacy amendment names encryption, no sale, no tracking, and confirmed erasure", () => {
+  const html = renderToStaticMarkup(<ConstitutionPage />)
+  assert.match(html, /PROPOSED AMENDMENT — NOT YET ADOPTED/)
+  for (const guarantee of [
+    /end-to-end encrypted/i,
+    /never sold, rented, or shared/i,
+    /no third-party trackers/i,
+    /runs on that person(?:'|&#x27;)s own device/i,
+    /removal is complete/i,
+  ]) {
+    assert.match(html, guarantee)
+  }
+})
+
+test("the ratification section states the status, the process, and the proposed threshold", () => {
+  const html = renderToStaticMarkup(<ConstitutionPage />)
+  assert.match(html, /Ratification: not yet ratified/)
+  assert.match(html, /No vote has taken place/)
+  assert.match(html, /14-day cooling-off/)
+  assert.match(html, /at least 25 Support submissions/)
+  assert.match(html, /2 to 1/)
+  assert.match(html, /independent rights review/i)
+  assert.match(html, /RATIFICATION-PROCESS\.md/)
+  assert.doesNotMatch(html, /RATIFIED on/i)
+})
+
 test("the draft divides authority and makes conflicts reviewable", () => {
   const html = renderToStaticMarkup(<ConstitutionPage />)
   for (const protection of [
