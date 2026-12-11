@@ -30,7 +30,7 @@ create policy hero_push_subscriptions_server_all
 on public.hero_push_subscriptions
 for all
 to anon, authenticated
-using (private.hero_server_authorized())
-with check (private.hero_server_authorized());
+using (public.hero_server_authorized())
+with check (public.hero_server_authorized());
 
 grant select, insert, update, delete on table public.hero_push_subscriptions to anon, authenticated;
