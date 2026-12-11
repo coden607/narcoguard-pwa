@@ -3,6 +3,7 @@ import { NeedsFinder } from "@/components/resources/needs-finder"
 import { ResourceWatchPanel } from "@/components/resources/resource-watch-panel"
 import { ResourceTrustPanel } from "@/components/resources/resource-trust-panel"
 import { HeroHelpRequest } from "@/components/hero/hero-help-request"
+import { ErrorReportForm } from "@/components/help/error-report-form"
 
 export const metadata: Metadata = {
   title: "Find help near me | NarcoGuard",
@@ -27,6 +28,11 @@ export default function HelpPage() {
         <h2 className="text-xl font-semibold">Ask a nearby Hero for practical help</h2>
         <p className="text-sm text-muted-foreground">Heroes choose what they can offer. Use “Other practical help” for a need that is not listed and describe it privately for the Hero who accepts. Availability is never guaranteed.</p>
         <HeroHelpRequest />
+      </section>
+      <section className="border rounded-xl p-5 space-y-2">
+        <h2 className="text-xl font-semibold">Something not working?</h2>
+        <p className="text-sm text-muted-foreground">Tell us what went wrong. Nothing is sent unless you tick consent and press send — the form shows exactly what leaves this device.</p>
+        <ErrorReportForm />
       </section>
     </main>
   )
