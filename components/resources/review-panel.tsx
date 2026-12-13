@@ -113,7 +113,7 @@ export function ResourceReviewPanel() {
       </article>)}
     </section>
     <p className="text-sm">Duplicate review uses reversible reference aliases; original references and source evidence remain inspectable. Undo removes the alias. Help and emergency guidance remain available without signing in.</p>
-    <Link href="/emergency" className="inline-block underline">Open emergency guidance</Link>
+    <Link href="/bystander" className="inline-block underline">Open emergency guidance</Link>
   </main>
 }
 
