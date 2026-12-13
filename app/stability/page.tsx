@@ -31,6 +31,7 @@ import { cravingSummary, cravingSupport } from "@/lib/guardian-cravings"
 import { lastTimeChain } from "@/lib/guardian-last-time"
 import { streaks } from "@/lib/guardian-streaks"
 import { routineAnchors } from "@/lib/guardian-routine"
+import { cravingDayPatterns } from "@/lib/guardian-craving-patterns"
 import { RouteAwareResourcePlanner } from "@/components/guardian/route-aware-resource-planner"
 
 const names: Record<Need, string> = {
@@ -93,6 +94,7 @@ export default function StabilityPage() {
   const lastTime = lastTimeChain(state.entries, { date: now })
   const streakCounts = streaks(state.entries, state.plan, { date: now })
   const routine = routineAnchors(state.entries)
+  const cravingPatterns = cravingDayPatterns(state.entries)
 
   const updateCheckIn = (need: Need, status: NeedStatus | undefined) => {
     const needs = { ...today.needs }
@@ -233,6 +235,20 @@ export default function StabilityPage() {
           </ul>
           : <p className="text-muted-foreground">Not enough history yet — log a few check-ins and this will show the shape of your usual day.</p>}
         <p className="text-xs text-muted-foreground">Counts from your own log over the last 4 weeks. This describes what you logged; it doesn’t predict tomorrow.</p>
+      </section>
+      <section className="border rounded-xl p-5 space-y-3" data-testid="guardian-craving-patterns">
+        <h2 className="text-xl font-semibold">On days you craved</h2>
+        {cravingPatterns
+          ? <>
+            <p className="text-sm text-muted-foreground">What else you logged on the {cravingPatterns.cravingDays} days you logged a craving, next to the {cravingPatterns.plainDays} days you logged no craving — over the last 4 weeks.</p>
+            <ul className="space-y-1">
+              {cravingPatterns.factors.map((factor) => <li key={factor.label}>
+                {factor.label}: {factor.cravingYes} of {factor.cravingAnswered} craving days, and {factor.plainYes} of {factor.plainAnswered} days without a craving.
+              </li>)}
+            </ul>
+            <p className="text-xs text-muted-foreground">This describes what you logged; it doesn’t prove one thing caused the other.</p>
+          </>
+          : <p className="text-muted-foreground">Not enough history yet — log a few check-ins with the craving field answered and this will compare craving days with days you logged no craving.</p>}
       </section>
       <GuardianPreparednessPlan state={state} onChange={update} />
       <GuardianGentlePrompts state={state} today={today} now={{ date: now, time: clockTime }} onChange={update} />
