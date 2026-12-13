@@ -132,13 +132,14 @@ export default function HeroSignup() {
         <div id="hero-setup" className="text-center space-y-4 scroll-mt-24">
           <Shield className="w-20 h-20 mx-auto text-primary pulse-glow" aria-hidden="true" />
           <h1 className="text-4xl font-bold glow-text">Become a Hero</h1>
+          <p className="rounded-lg border p-3 text-sm" role="status">Hero signup, certification, enrollment and on-call readiness work now. Real-time Hero alerts launch after safety review — sign up and train now. Heroes supplement 911; they never replace it.</p>
           <p className="text-lg text-muted-foreground">We need trained Heroes. A lifesaving emergency Hero must earn certification: learn the overdose-response steps, pass the certification test at 100%, enroll with the current certificate, carry naloxone while on call, then explicitly choose emergency responder mode.</p>
           <div className="flex flex-wrap justify-center gap-3">
             <Button asChild size="lg">
               <a href="#hero-certification">Start certification</a>
             </Button>
             <Button asChild variant="outline" size="lg">
-              <Link href="/auth">Sign in first</Link>
+              <Link href="/auth?next=%2Fhero-signup">Sign in first</Link>
             </Button>
           </div>
         </div>
@@ -216,7 +217,7 @@ export default function HeroSignup() {
                 {!readyForCall && !hero.on_call && <p className="text-xs text-muted-foreground">To go On Call: a current Hero certificate, enrollment, naloxone physically with you, and an expiration date that is still current.</p>}
               </div>
             )}
-            {note && <p className="text-sm" role="status">{note} {note.startsWith("Sign in") && <Link href="/auth" className="underline text-primary">Sign in</Link>}</p>}
+            {note && <p className="text-sm" role="status">{note} {note.startsWith("Sign in") && <Link href="/auth?next=%2Fhero-signup" className="underline text-primary">Sign in</Link>}</p>}
             <p className="text-sm text-muted-foreground">
               {status?.nearbyRequests
                 ? "Nearby Hero/resource requests are enabled in the network infrastructure. Every Hero still chooses when to go available and what they can offer; NarcoGuard does not guarantee that anyone is currently nearby."
