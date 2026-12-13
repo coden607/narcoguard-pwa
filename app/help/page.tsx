@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { NeedsFinder } from "@/components/resources/needs-finder"
+import { CuratedDirectory } from "@/components/resources/curated-directory"
 import { ResourceWatchPanel } from "@/components/resources/resource-watch-panel"
 import { ResourceTrustPanel } from "@/components/resources/resource-trust-panel"
 import { HeroHelpRequest } from "@/components/hero/hero-help-request"
@@ -21,6 +22,9 @@ export default function HelpPage() {
       <ResourceTrustPanel />
       <div className="border rounded-xl p-5">
         <NeedsFinder />
+      </div>
+      <div className="border rounded-xl p-5">
+        <CuratedDirectory />
       </div>
       <ResourceWatchPanel />
       <section className="border rounded-xl p-5 space-y-2">
