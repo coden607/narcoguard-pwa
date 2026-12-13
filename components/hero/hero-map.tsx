@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { MapPin, Navigation, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { HERO_RESOURCE_LABELS, cellKey, cellOf, type HeroResourceKind } from "@/lib/hero-alerts"
+import { locationFailureNote, resolveCoarseLocation, type CoarseLocation } from "@/lib/location"
+import { ZipFallbackInput } from "@/components/location/zip-fallback-input"
 
 type MapCell = {
   cell: string
@@ -29,13 +31,14 @@ type MapResponse = {
 
 export function HeroMap() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number; accuracy: number } | null>(null)
+  const [userLocation, setUserLocation] = useState<CoarseLocation | null>(null)
+  const [zip, setZip] = useState("")
   const [locationNote, setLocationNote] = useState<string>()
   const [data, setData] = useState<MapResponse>({ cells: [] })
 
-  const loadMap = async (latitude: number, longitude: number) => {
+  const loadMap = async (place: CoarseLocation) => {
     try {
-      const coarse = cellOf(latitude, longitude)
+      const coarse = cellOf(place.lat, place.lon)
       if (!coarse) throw new Error("Location could not be converted to a nearby area.")
       const response = await fetch(`/api/heroes/map?cell=${encodeURIComponent(cellKey(coarse))}`, { cache: "no-store" })
       const body = await response.json() as MapResponse
@@ -46,21 +49,16 @@ export function HeroMap() {
     }
   }
 
-  const showMyLocation = () => {
-    if (!("geolocation" in navigator)) {
-      setLocationNote("Location is unavailable in this browser.")
-      return
+  const showMyLocation = async () => {
+    try {
+      // Coarsened to ~1 km on-device (or from the ZIP); only the ~5 km cell is sent.
+      const coarse = await resolveCoarseLocation({ zip })
+      setUserLocation(coarse)
+      setLocationNote("Only your approximate area is used for this nearby lookup, and only coarse Hero areas are returned.")
+      await loadMap(coarse)
+    } catch (error) {
+      setLocationNote(locationFailureNote(error, "Your approximate location could not be read."))
     }
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const next = { latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy }
-        setUserLocation(next)
-        setLocationNote("Your location is used for this nearby lookup. Only coarse Hero areas are returned.")
-        void loadMap(next.latitude, next.longitude)
-      },
-      () => setLocationNote("Location permission was not given."),
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 120_000 },
-    )
   }
 
   const cells = useMemo(() => data.cells ?? [], [data.cells])
@@ -95,8 +93,8 @@ export function HeroMap() {
     ctx.fillText("You", centerX + 12, centerY - 10)
 
     cells.forEach((cell, index) => {
-      const x = centerX + (cell.lon - user.longitude) * pixelsPerDegree
-      const y = centerY - (cell.lat - user.latitude) * pixelsPerDegree
+      const x = centerX + (cell.lon - user.lon) * pixelsPerDegree
+      const y = centerY - (cell.lat - user.lat) * pixelsPerDegree
       ctx.beginPath()
       ctx.arc(x, y, 9, 0, Math.PI * 2)
       ctx.fillStyle = cell.emergencyHeroes > 0 ? "#ff6464" : "#64ff64"
@@ -124,10 +122,12 @@ export function HeroMap() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" onClick={showMyLocation}>Find live Heroes and resources near me</Button>
+        <Button type="button" variant="outline" onClick={() => void showMyLocation()}>Find live Heroes and resources near me</Button>
         {userLocation && <Button type="button" variant="ghost" onClick={() => { setUserLocation(null); setData({ cells: [] }); setLocationNote("Your location was removed from this map view.") }}>Hide my location</Button>}
-        {userLocation && <Button type="button" variant="ghost" onClick={() => void loadMap(userLocation.latitude, userLocation.longitude)}>Refresh</Button>}
+        {userLocation && <Button type="button" variant="ghost" onClick={() => void loadMap(userLocation)}>Refresh</Button>}
       </div>
+
+      <ZipFallbackInput id="hero-map-zip" value={zip} onChange={setZip} />
 
       {locationNote && <p className="text-xs text-muted-foreground" role="status">{locationNote}</p>}
       {!data.live && data.reason && <p className="text-xs text-amber-200">{data.reason}</p>}

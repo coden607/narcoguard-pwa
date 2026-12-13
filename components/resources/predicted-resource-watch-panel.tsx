@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button"
 import { HERO_RESOURCE_LABELS } from "@/lib/hero-alerts"
 import { heroWatchKindsForNeeds, unwatchablePredictedNeeds } from "@/lib/predicted-resource-watch"
 import type { Need } from "@/lib/guardian-stability"
+import { locationFailureNote, resolveCoarseLocation } from "@/lib/location"
+import { ZipFallbackInput } from "@/components/location/zip-fallback-input"
 
 const needNames: Record<Need,string> = {
   food:"food",
@@ -19,15 +21,6 @@ const needNames: Record<Need,string> = {
   treatment:"treatment",
 }
 
-const locationOnce = () => new Promise<GeolocationPosition>((resolve, reject) => {
-  if (!("geolocation" in navigator)) return reject(new Error("Location is unavailable in this browser."))
-  navigator.geolocation.getCurrentPosition(resolve, reject, {
-    enableHighAccuracy: false,
-    timeout: 10_000,
-    maximumAge: 120_000,
-  })
-})
-
 const base64UrlToBytes = (value: string) => {
   const padding = "=".repeat((4 - value.length % 4) % 4)
   const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/")
@@ -39,6 +32,7 @@ export function PredictedResourceWatchPanel({ predictedNeeds }: { predictedNeeds
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState("")
   const [expiresAt, setExpiresAt] = useState("")
+  const [zip, setZip] = useState("")
   const kinds = useMemo(() => heroWatchKindsForNeeds(predictedNeeds), [predictedNeeds])
   const unwatchable = useMemo(() => unwatchablePredictedNeeds(predictedNeeds), [predictedNeeds])
 
@@ -60,7 +54,7 @@ export function PredictedResourceWatchPanel({ predictedNeeds }: { predictedNeeds
       const permission = await Notification.requestPermission()
       if (permission !== "granted") throw new Error("Notification permission was not granted.")
 
-      const position = await locationOnce()
+      const coarse = await resolveCoarseLocation({ zip })
       const registration = await navigator.serviceWorker.ready
       const existing = await registration.pushManager.getSubscription()
       const subscription = existing ?? await registration.pushManager.subscribe({
@@ -77,8 +71,8 @@ export function PredictedResourceWatchPanel({ predictedNeeds }: { predictedNeeds
             action: "subscribe",
             endpoint: subscription.endpoint,
             resourceKind,
-            lat: position.coords.latitude,
-            lon: position.coords.longitude,
+            lat: coarse.lat,
+            lon: coarse.lon,
           }),
         })
         const body = await response.json() as { subscribed?: boolean; expiresAt?: string; error?: string }
@@ -93,7 +87,7 @@ export function PredictedResourceWatchPanel({ predictedNeeds }: { predictedNeeds
       setExpiresAt(latestExpiry)
       setNote("Background watches enabled for the currently supported predicted needs. They expire after 24 hours unless you renew them.")
     } catch (error) {
-      setNote(error instanceof Error ? error.message : "Could not enable predicted resource watches.")
+      setNote(locationFailureNote(error, error instanceof Error ? error.message : "Could not enable predicted resource watches."))
     } finally {
       setBusy(false)
     }
@@ -114,6 +108,8 @@ export function PredictedResourceWatchPanel({ predictedNeeds }: { predictedNeeds
       <p><strong>Currently watchable:</strong> {kinds.length ? kinds.map((kind) => HERO_RESOURCE_LABELS[kind]).join(", ") : "none"}</p>
       {unwatchable.length > 0 && <p className="mt-1 text-muted-foreground"><strong>Still in-app only:</strong> {unwatchable.map((need) => needNames[need]).join(", ")}. NarcoGuard will preload public resources for these, but will not silently convert them into a different Hero-help category.</p>}
     </div>
+
+    <ZipFallbackInput id="predicted-watch-zip" value={zip} onChange={setZip} disabled={busy} />
 
     <div className="flex flex-wrap gap-2">
       <Button type="button" onClick={() => void enable()} disabled={busy || kinds.length === 0}>

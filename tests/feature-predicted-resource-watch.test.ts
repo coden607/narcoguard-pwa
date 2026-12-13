@@ -8,7 +8,7 @@ test("predicted resource watches require explicit opt-in and expire after 24 hou
   const panel = read("components/resources/predicted-resource-watch-panel.tsx")
   assert.match(panel, /Enable 24-hour predicted watches/)
   assert.match(panel, /Notification\.requestPermission/)
-  assert.match(panel, /getCurrentPosition/)
+  assert.match(panel, /resolveCoarseLocation/)
   assert.match(panel, /They expire after 24 hours/)
   assert.match(panel, /neural history and score stay on this device/)
 })

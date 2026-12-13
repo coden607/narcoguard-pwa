@@ -143,7 +143,7 @@ export function EmergencyContacts() {
             <blockquote className="rounded-lg border-l-4 border-primary bg-background/60 p-3 text-sm" data-testid="alert-preview">{preview}</blockquote>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={includeLocation} onChange={(event) => setIncludeLocation(event.target.checked)} />
-              Include my current location as a map link (only in this text, not saved)
+              Include my exact location as a map link in this text (exact location, not just my approximate area; only in this text, not saved)
             </label>
             <div className="flex flex-wrap gap-2">
               <Button type="button" className="bg-none bg-red-600 hover:bg-red-700 text-white" disabled={!available || sending} onClick={() => setConfirm({ test: false, contacts: confirmed })}>
@@ -238,7 +238,7 @@ export function EmergencyContacts() {
             <AlertDialogDescription>
               {confirm?.test
                 ? `${confirm.contacts[0]?.name} will get a text saying this is only a test.`
-                : `${confirm?.contacts.map((contact) => contact.name).join(", ")} will get the text shown above${includeLocation ? ", with your current location" : ""}.`}
+                : `${confirm?.contacts.map((contact) => contact.name).join(", ")} will get the text shown above${includeLocation ? ", with your exact location" : ""}.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

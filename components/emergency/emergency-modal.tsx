@@ -19,6 +19,10 @@ interface EmergencyModalProps {
 // Real actions only: the phone dialer, the person's own consented contacts, the share sheet and
 // the resource finder. Nothing here claims that help was dispatched.
 
+// EXACT-SHARE EXCEPTION: this deliberately shares the person's exact location
+// (5-decimal map link) with whoever they pick in the share sheet. The button
+// and copy say "exact location" plainly. Keep-vs-coarsen is Steve's pending
+// decision; behavior is unchanged.
 async function shareLocation(): Promise<string> {
   if (!("geolocation" in navigator)) return "Location is not available in this browser."
   const position = await new Promise<GeolocationPosition | null>((resolve) =>
@@ -26,14 +30,14 @@ async function shareLocation(): Promise<string> {
   )
   if (!position) return "Location permission was not given."
   const link = `https://maps.google.com/?q=${position.coords.latitude.toFixed(5)},${position.coords.longitude.toFixed(5)}`
-  const text = `I need help. My location: ${link}`
+  const text = `I need help. My exact location: ${link}`
   try {
     if (typeof navigator.share === "function") {
-      await navigator.share({ title: "My location", text })
-      return "Location shared."
+      await navigator.share({ title: "My exact location", text })
+      return "Exact location shared."
     }
     await navigator.clipboard.writeText(text)
-    return "Location link copied. Paste it into a message."
+    return "Exact-location link copied. Paste it into a message."
   } catch {
     return "Sharing was cancelled."
   }
@@ -91,7 +95,7 @@ export function EmergencyModal({ open, onClose }: EmergencyModalProps) {
               </blockquote>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={includeLocation} onChange={(event) => setIncludeLocation(event.target.checked)} />
-                Include my current location
+                Include my exact location (map link) in the text to my contacts
               </label>
               <div className="flex gap-2">
                 <Button type="button" className="flex-1 bg-none bg-red-600 text-white hover:bg-red-700" disabled={sending} onClick={async () => { if (await send({ contacts: confirmed, includeLocation })) setStage("idle") }}>
@@ -110,9 +114,10 @@ export function EmergencyModal({ open, onClose }: EmergencyModalProps) {
         </section>
 
         <div className="grid gap-2 sm:grid-cols-2">
-          <Button type="button" variant="outline" onClick={async () => setShareNote(await shareLocation())}><Share2 className="mr-2 h-4 w-4" aria-hidden="true" />Share my location</Button>
+          <Button type="button" variant="outline" onClick={async () => setShareNote(await shareLocation())}><Share2 className="mr-2 h-4 w-4" aria-hidden="true" />Share my exact location</Button>
           <Button asChild variant="outline"><Link href="/help"><Pill className="mr-2 h-4 w-4" aria-hidden="true" />Find naloxone and help</Link></Button>
         </div>
+        <p className="text-xs text-muted-foreground">“Share my exact location” sends a map link with your exact location — not just your approximate area — to whoever you choose in the share sheet, or copies it for you to paste.</p>
         {shareNote && <p className="text-sm" role="status"><MapPin className="mr-1 inline h-4 w-4" aria-hidden="true" />{shareNote}</p>}
       </DialogContent>
     </Dialog>

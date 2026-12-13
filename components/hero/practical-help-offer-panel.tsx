@@ -8,6 +8,8 @@ import {
   PRACTICAL_HELP_LABELS,
   type PracticalHelpKind,
 } from "@/lib/hero-practical-offers"
+import { locationFailureNote, resolveCoarseLocation } from "@/lib/location"
+import { ZipFallbackInput } from "@/components/location/zip-fallback-input"
 
 type OfferStatus = {
   live?: boolean
@@ -20,21 +22,13 @@ type OfferStatus = {
   } | null
 }
 
-const locationOnce = () => new Promise<GeolocationPosition>((resolve, reject) => {
-  if (!("geolocation" in navigator)) return reject(new Error("Location is unavailable in this browser."))
-  navigator.geolocation.getCurrentPosition(resolve, reject, {
-    enableHighAccuracy: false,
-    timeout: 10_000,
-    maximumAge: 120_000,
-  })
-})
-
 export function PracticalHelpOfferPanel() {
   const [status, setStatus] = useState<OfferStatus>({})
   const [resources, setResources] = useState<PracticalHelpKind[]>([])
   const [hours, setHours] = useState(2)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState("")
+  const [zip, setZip] = useState("")
 
   const refresh = useCallback(async () => {
     try {
@@ -64,15 +58,15 @@ export function PracticalHelpOfferPanel() {
     setBusy(true)
     setNote("Requesting location for this temporary practical-help offer…")
     try {
-      const position = await locationOnce()
+      const coarse = await resolveCoarseLocation({ zip })
       const response = await fetch("/api/heroes/practical-offers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "publish",
           consent: true,
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
+          lat: coarse.lat,
+          lon: coarse.lon,
           hours,
           resources,
         }),
@@ -80,8 +74,8 @@ export function PracticalHelpOfferPanel() {
       const body = await response.json() as { error?: string; note?: string }
       setNote(body.error ?? body.note ?? "Practical-help offer updated.")
       await refresh()
-    } catch {
-      setNote("Location permission is required to publish a nearby practical-help offer.")
+    } catch (error) {
+      setNote(locationFailureNote(error, "Your approximate location is required to publish a nearby practical-help offer."))
     } finally {
       setBusy(false)
     }
@@ -149,8 +143,10 @@ export function PracticalHelpOfferPanel() {
         </label>
 
         <p className="text-xs text-muted-foreground">
-          Your device location is converted immediately to an approximate ~5 km area. Exact coordinates are not stored in the practical-help offer.
+          Your location is rounded to an approximate area (about 1 km) on this device before anything is sent; the offer itself stores only a coarse ~5 km area. Exact coordinates are not stored in the practical-help offer and never leave this device for it.
         </p>
+
+        <ZipFallbackInput id="practical-help-zip" value={zip} onChange={setZip} disabled={busy} />
 
         <div className="flex flex-wrap gap-2">
           <Button

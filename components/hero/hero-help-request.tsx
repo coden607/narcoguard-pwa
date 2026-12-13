@@ -4,14 +4,25 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { HERO_CONTACT_METHODS, HERO_RESOURCE_KINDS, HERO_RESOURCE_LABELS, type HeroContactMethod, type HeroResourceKind } from "@/lib/hero-alerts"
 import { requesterStatusText, type HeroRequestStatus } from "@/lib/hero-lifecycle"
+import { locationFailureNote, resolveCoarseLocation } from "@/lib/location"
+import { ZipFallbackInput } from "@/components/location/zip-fallback-input"
 
 type TrackedRequest = { id: string; token: string; kind: "emergency" | "resource"; resourceKind?: HeroResourceKind }
 
 const STORAGE_KEY = "narcoguard_hero_request_v1"
 
-const locationOnce = () => new Promise<GeolocationPosition>((resolve, reject) => {
-  if (!("geolocation" in navigator)) return reject(new Error("Location is unavailable in this browser."))
-  navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 10_000, maximumAge: 120_000 })
+// EXACT-SHARE EXCEPTION: precise coordinates are read only when the person has
+// explicitly ticked "Share my exact location only with the Hero who accepts"
+// below. Without that opt-in, send() uses resolveCoarseLocation (~1 km) and no
+// precise value ever leaves the device. Keep-vs-coarsen for this exception is
+// Steve's pending decision; behavior is unchanged, labeling is explicit.
+const exactLocationOnce = () => new Promise<{ lat: number; lon: number }>((resolve, reject) => {
+  if (!("geolocation" in navigator)) return reject(new Error("Location is unavailable in this browser, so your exact location cannot be shared."))
+  navigator.geolocation.getCurrentPosition(
+    (position) => resolve({ lat: position.coords.latitude, lon: position.coords.longitude }),
+    () => reject(new Error("Your exact location could not be read. Check location permission (on iPhone/iPad: Settings > Privacy & Security > Location Services), or untick exact-location sharing and use a meeting point or ZIP code.")),
+    { enableHighAccuracy: false, timeout: 10_000, maximumAge: 120_000 },
+  )
 })
 
 export function HeroHelpRequest() {
@@ -27,6 +38,7 @@ export function HeroHelpRequest() {
   const [requestStatus, setRequestStatus] = useState<HeroRequestStatus | "expired" | "">("")
   const [note, setNote] = useState("")
   const [busy, setBusy] = useState(false)
+  const [zip, setZip] = useState("")
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -57,22 +69,24 @@ export function HeroHelpRequest() {
 
   const send = async () => {
     setBusy(true)
-    setNote("Requesting your location once to find nearby Heroes…")
+    setNote(shareExact
+      ? "Requesting your exact location once, to share only with the Hero who accepts…"
+      : "Requesting your approximate location once to find nearby Heroes…")
     try {
-      const position = await locationOnce()
+      const place = shareExact ? await exactLocationOnce() : await resolveCoarseLocation({ zip })
       const response = await fetch("/api/heroes/alerts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(emergency ? {
           action: "request",
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
+          lat: place.lat,
+          lon: place.lon,
           called911,
           shareExact,
         } : {
           action: "resource-request",
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
+          lat: place.lat,
+          lon: place.lon,
           resourceKind: kind,
           shareExact,
           meetingNote: meetingNote.trim(),
@@ -96,8 +110,8 @@ export function HeroHelpRequest() {
       setTracked(next)
       setRequestStatus("open")
       setNote(body.note ?? "Request posted.")
-    } catch {
-      setNote("Location permission is required to find nearby Heroes.")
+    } catch (error) {
+      setNote(locationFailureNote(error, error instanceof Error ? error.message : "Your location is required to find nearby Heroes."))
     } finally {
       setBusy(false)
     }
@@ -148,7 +162,7 @@ export function HeroHelpRequest() {
   return <section className="rounded-xl border p-4 space-y-4" data-testid="hero-help-request">
     <div>
       <h3 className="font-semibold">Ask a nearby Hero</h3>
-      <p className="text-sm text-muted-foreground">Request emergency backup or practical help. Your exact location and identity are not posted to the network.</p>
+      <p className="text-sm text-muted-foreground">Request emergency backup or practical help. Only an approximate area (about 1 km) is used to find nearby Heroes, and your identity is not posted to the network. Your exact location is shared only if you tick the exact-location box below.</p>
     </div>
 
     <label className="flex items-start gap-2 border rounded p-3">
@@ -167,7 +181,7 @@ export function HeroHelpRequest() {
 
     <label className="flex items-start gap-2 border rounded p-3">
       <input type="checkbox" checked={shareExact} onChange={(event)=>setShareExact(event.target.checked)} />
-      <span><strong>Share my exact location only with the Hero who accepts.</strong> NarcoGuard encrypts it at rest and clears it when the request is completed or cancelled.</span>
+      <span><strong>Share my exact location only with the Hero who accepts.</strong> This sends your exact location — not just your approximate area — encrypted at rest, and it is cleared when the request is completed or cancelled. Leave this unticked to share only your approximate area.</span>
     </label>
 
     {!emergency && <label className="block text-sm">{kind === "other" ? "What practical help do you need? / handoff note" : "Meeting point or handoff note (optional if exact location is shared)"}
@@ -209,6 +223,9 @@ export function HeroHelpRequest() {
       </div>}
       <p className="text-xs text-muted-foreground">No profile, recovery history, email, phone number, or Community handle is shared unless you explicitly enter and approve that specific contact method here.</p>
     </div>}
+
+    {!shareExact && <ZipFallbackInput id="hero-request-zip" value={zip} onChange={setZip} disabled={busy} />}
+    {shareExact && <p className="text-xs text-muted-foreground">Exact-location sharing uses this device&apos;s location, so the ZIP option is hidden while it is ticked.</p>}
 
     {emergency && !shareExact && <p className="text-xs text-amber-300">Emergency Hero dispatch needs your explicit permission to share the exact location with the Hero who accepts.</p>}
 
