@@ -96,6 +96,24 @@ export function HeroAvailabilityPanel() {
     return () => { window.clearTimeout(first); window.clearInterval(timer) }
   }, [refresh, refreshPushState])
 
+  // Presence heartbeat while available: timestamp only, no location. If the
+  // app closes, presence auto-expires server-side within two minutes and
+  // real-time matching stops treating this Hero as currently available.
+  const availableNow = status.available === true && status.paused !== true
+  useEffect(() => {
+    if (!availableNow) return
+    const beat = () => {
+      void fetch("/api/heroes/realtime", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "heartbeat" }),
+      }).catch(() => undefined)
+    }
+    beat()
+    const timer = window.setInterval(beat, 30_000)
+    return () => window.clearInterval(timer)
+  }, [availableNow])
+
   const action = async (payload: Record<string, unknown>) => {
     setBusy(true)
     setNote("")

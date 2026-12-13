@@ -18,6 +18,8 @@ import { cleanHeroContact, openHeroContact, sealHeroContact } from "@/lib/hero-h
 import { cleanMeetingNote, openHeroLocation, sealHeroLocation } from "@/lib/hero-location"
 import { heroCanRelease, type HeroRequestStatus } from "@/lib/hero-lifecycle"
 import { sendEmptyWebPush, vapidConfigured } from "@/lib/hero-push"
+import { realtimeStatus } from "@/lib/hero-realtime"
+import { notifyRealtimeWave } from "@/lib/hero-realtime-server"
 import { getAuthContext, heroServerRest } from "@/lib/supabase-auth"
 
 export const dynamic = "force-dynamic"
@@ -333,10 +335,19 @@ export async function POST(request: Request) {
     if (!saved?.ok) return json({ error: prepared.request.kind === "emergency" ? "The request could not be sent. Stay with 911." : "The resource request could not be posted." }, 503)
     const [row] = (await saved.json()) as RequestRow[]
     if (row?.id) {
-      await notifyMatchingHeroes({
-        ...prepared.request,
-        id: row.id,
-      }).catch(() => undefined)
+      // Real-time path (flag OFF by default): verified, present Heroes in the
+      // nearest ring are notified now; escalation widens the ring if nobody
+      // acks inside the window. 911 was already confirmed before this point
+      // and is never delayed by matching. With the flag off, the existing
+      // pull/push notification path is unchanged.
+      if (prepared.request.kind === "emergency" && realtimeStatus(process.env).live) {
+        await notifyRealtimeWave({ requestId: row.id, requestCell: prepared.request.cell, wave: 0 }).catch(() => undefined)
+      } else {
+        await notifyMatchingHeroes({
+          ...prepared.request,
+          id: row.id,
+        }).catch(() => undefined)
+      }
     }
     return json({
       sent: true,
