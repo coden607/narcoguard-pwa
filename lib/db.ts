@@ -85,27 +85,6 @@ export async function getLatestVitals(userId: number) {
   return result[0] || null
 }
 
-// ============ EMERGENCIES ============
-// Schema: id, emergency_id, user_id, latitude, longitude, address, emergency_type, status,
-//         vitals_at_trigger, auto_injection_triggered, naloxone_deployed, response_time_seconds,
-//         notes, resolved_at, created_at
-export async function createEmergency(data: {
-  userId?: number | null
-  latitude: number
-  longitude: number
-  emergencyType?: string
-  vitalsSnapshot?: object
-}) {
-  const sql = getSQL()
-  const emergencyId = `EMG-${Date.now()}`
-  const result = await sql`
-    INSERT INTO emergencies (emergency_id, user_id, latitude, longitude, emergency_type, status, vitals_at_trigger)
-    VALUES (${emergencyId}, ${data.userId || null}, ${data.latitude}, ${data.longitude}, ${data.emergencyType || "overdose"}, ${"active"}, ${JSON.stringify(data.vitalsSnapshot || {})})
-    RETURNING *
-  `
-  return result[0]
-}
-
 export async function updateEmergencyStatus(id: number, status: string, notes?: string) {
   const sql = getSQL()
   const result = await sql`
@@ -182,23 +161,6 @@ export async function createEmergencyResponse(data: {
   const result = await sql`
     INSERT INTO emergency_responses (emergency_id, hero_id, status, eta_seconds, distance_miles)
     VALUES (${data.emergencyId}, ${data.heroId}, ${data.status || "dispatched"}, ${data.etaSeconds || null}, ${data.distanceMiles || null})
-    RETURNING *
-  `
-  return result[0]
-}
-
-// ============ LOCATIONS ============
-// Schema: id, user_id, latitude, longitude, accuracy, altitude, speed, heading, recorded_at
-export async function updateUserLocation(data: {
-  userId?: number | null
-  latitude: number
-  longitude: number
-  accuracy?: number
-}) {
-  const sql = getSQL()
-  const result = await sql`
-    INSERT INTO locations (user_id, latitude, longitude, accuracy)
-    VALUES (${data.userId || null}, ${data.latitude}, ${data.longitude}, ${data.accuracy || null})
     RETURNING *
   `
   return result[0]

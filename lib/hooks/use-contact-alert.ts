@@ -17,6 +17,9 @@ export async function postJson<T>(url: string, body: unknown): Promise<{ ok: boo
   }
 }
 
+// EXACT-SHARE EXCEPTION: precise coordinates, sent only when the person ticked
+// "Include my exact location" after seeing the preview, so their chosen
+// contacts get an exact map link. Keep-vs-coarsen is Steve's pending decision.
 function currentPosition(): Promise<{ lat: number; lon: number } | undefined> {
   if (!("geolocation" in navigator)) return Promise.resolve(undefined)
   return new Promise((resolve) =>
@@ -69,7 +72,7 @@ export function useContactAlert() {
     setSending(true)
     setNote(undefined)
     const location = !test && includeLocation ? await currentPosition() : undefined
-    if (!test && includeLocation && !location) setNote("Your location could not be read, so the alert was sent without it.")
+    if (!test && includeLocation && !location) setNote("Your exact location could not be read, so the alert was sent without it.")
     const { ok, data } = await postJson<{ results?: Delivery[] }>("/api/alerts", { proofs: contacts.map((contact) => contact.proof), test, location })
     setSending(false)
     if (!ok || !data.results) {

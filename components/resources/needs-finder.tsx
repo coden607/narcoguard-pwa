@@ -15,6 +15,7 @@ import { clearDirectoryCache, fetchDirectory, isLowBandwidthActive, LOW_BANDWIDT
 import { readResourceFeedback, resourceKey, type ResourceFeedback } from "@/lib/resource-personalization"
 import { activateTravel, deactivateTravel, effectiveZip, readTravel, travelBanner, type TravelState } from "@/lib/travel-mode"
 import { browserStorage } from "@/lib/browser-storage"
+import { getCoarseLocation, locationFailureNote } from "@/lib/location"
 import { USER_GOALS, readGoals, saveGoals, type UserGoal } from "@/lib/goal-resource-ranking"
 
 interface KindLookup {
@@ -332,26 +333,20 @@ export function NeedsFinder() {
   }
   const activeTravel = travelBanner(travelState, new Date().toISOString())
 
-  const findNearMe = () => {
-    if (!("geolocation" in navigator)) {
-      setNotice("Location is not available in this browser. Enter a ZIP code instead.")
-      return
-    }
+  const findNearMe = async () => {
     setBusy(true)
     setNotice(undefined)
     const generation = ++locationGeneration.current
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        if (generation !== locationGeneration.current) return
-        void lookup({ lat: position.coords.latitude, lon: position.coords.longitude })
-      },
-      () => {
-        if (generation !== locationGeneration.current) return
-        setBusy(false)
-        setNotice("Location permission was not given. Enter a ZIP code instead.")
-      },
-      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 300_000 },
-    )
+    try {
+      // Coarsened to ~1 km on-device before it is saved or sent (lookup rounds again).
+      const coarse = await getCoarseLocation({ timeoutMs: 15_000, maximumAgeMs: 300_000 })
+      if (generation !== locationGeneration.current) return
+      void lookup(coarse)
+    } catch (error) {
+      if (generation !== locationGeneration.current) return
+      setBusy(false)
+      setNotice(locationFailureNote(error, "Your approximate location could not be read. Enter a ZIP code instead."))
+    }
   }
 
   return (
@@ -393,7 +388,7 @@ export function NeedsFinder() {
         </div>
       )}
       <div className="flex flex-col sm:flex-row gap-2">
-        <Button type="button" onClick={findNearMe} disabled={busy}><LocateFixed className="mr-2 h-4 w-4" aria-hidden="true" />Find everything near me</Button>
+        <Button type="button" onClick={() => void findNearMe()} disabled={busy}><LocateFixed className="mr-2 h-4 w-4" aria-hidden="true" />Find everything near me</Button>
         <form
           className="flex gap-2 flex-1"
           onSubmit={(event) => {

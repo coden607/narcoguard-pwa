@@ -16,6 +16,7 @@ import {
   type DailyLifeState,
   type JournalKind,
 } from "@/lib/daily-life"
+import { getCoarseLocation, locationFailureNote } from "@/lib/location"
 
 const kinds: { id: JournalKind; label: string; placeholder: string }[] = [
   { id: "thought", label: "Thoughts", placeholder: "What is on your mind?" },
@@ -80,14 +81,14 @@ export default function DailyLifePage() {
 
   const brief = useMemo(() => state ? buildMorningBrief(state, todayString(), now, weather || undefined) : null, [state, now, weather])
 
-  const requestWeather = () => {
-    if (!navigator.geolocation) { setWeatherStatus("Location is unavailable on this device."); return }
-    setWeatherStatus("Requesting your location for this one weather lookup…")
-    navigator.geolocation.getCurrentPosition(async (position) => {
+  const requestWeather = async () => {
+    setWeatherStatus("Requesting your approximate location for this one weather lookup…")
+    try {
+      const coarse = await getCoarseLocation({ maximumAgeMs: 900_000 })
       try {
         const params = new URLSearchParams({
-          latitude: position.coords.latitude.toFixed(2),
-          longitude: position.coords.longitude.toFixed(2),
+          latitude: coarse.lat.toFixed(2),
+          longitude: coarse.lon.toFixed(2),
           current: "temperature_2m,apparent_temperature,weather_code",
           temperature_unit: "fahrenheit",
           timezone: "auto",
@@ -103,7 +104,9 @@ export default function DailyLifePage() {
       } catch (error) {
         setWeatherStatus(error instanceof Error ? error.message : "Weather lookup failed.")
       }
-    }, () => setWeatherStatus("Location permission was not granted. Weather remains optional."), { enableHighAccuracy: false, timeout: 10_000, maximumAge: 900_000 })
+    } catch (error) {
+      setWeatherStatus(`${locationFailureNote(error, "Your approximate location could not be read.")} Weather remains optional.`)
+    }
   }
 
   if (!state) return <main className="p-6" role="status">Loading Daily Life…</main>
@@ -163,7 +166,7 @@ export default function DailyLifePage() {
         <p className="text-xs text-muted-foreground">The current PWA reminder works while Daily Life is active and may use browser notifications. It is not represented as a guaranteed background alarm.</p>
       </div>}
       {state.modules.weather && <div>
-        <Button variant="outline" onClick={requestWeather}>Use my location for current weather</Button>
+        <Button variant="outline" onClick={() => void requestWeather()}>Use my location for current weather</Button>
         {weatherStatus && <p className="text-sm mt-2">{weatherStatus}</p>}
       </div>}
       {state.modules.morningBrief && brief && <div className="rounded-lg border p-4 space-y-2" aria-live="polite">

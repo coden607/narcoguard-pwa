@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button"
 import { HERO_RESOURCE_KINDS, HERO_RESOURCE_LABELS, type HeroResourceKind } from "@/lib/hero-alerts"
 import type { HeroContactHandoff } from "@/lib/hero-alerts"
 import type { HeroRequestStatus } from "@/lib/hero-lifecycle"
+import { locationFailureNote, resolveCoarseLocation } from "@/lib/location"
+import { ZipFallbackInput } from "@/components/location/zip-fallback-input"
 
 type HeroRequest = {
   id: string
@@ -33,11 +35,6 @@ type HeroStatus = {
   note?: string
 }
 
-const locationOnce = () => new Promise<GeolocationPosition>((resolve, reject) => {
-  if (!("geolocation" in navigator)) return reject(new Error("Location is unavailable in this browser."))
-  navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 10_000, maximumAge: 120_000 })
-})
-
 const base64UrlToBytes = (value: string) => {
   const padding = "=".repeat((4 - value.length % 4) % 4)
   const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/")
@@ -61,6 +58,7 @@ export function HeroAvailabilityPanel() {
   const [note, setNote] = useState("")
   const [pushSupported, setPushSupported] = useState(false)
   const [pushEnabled, setPushEnabled] = useState(false)
+  const [zip, setZip] = useState("")
 
   const refresh = useCallback(async () => {
     try {
@@ -119,20 +117,21 @@ export function HeroAvailabilityPanel() {
     setBusy(true)
     setNote("Requesting location for this availability session…")
     try {
-      const position = await locationOnce()
+      // Coarsened to ~1 km on-device (or from the ZIP) before anything is sent.
+      const coarse = await resolveCoarseLocation({ zip })
       await action({
         action: "available",
-        lat: position.coords.latitude,
-        lon: position.coords.longitude,
+        lat: coarse.lat,
+        lon: coarse.lon,
         hours,
         consent: true,
         emergencyReady,
         naloxoneOnCall,
         resources,
       })
-    } catch {
+    } catch (error) {
       setBusy(false)
-      setNote("Location permission is required to appear in a nearby Hero area.")
+      setNote(locationFailureNote(error, "Your approximate location is required to appear in a nearby Hero area."))
     }
   }
 
@@ -198,7 +197,7 @@ export function HeroAvailabilityPanel() {
   return <section className="rounded-xl border p-5 space-y-4" data-testid="hero-availability">
     <div>
       <h2 className="text-xl font-semibold">Hero availability</h2>
-      <p className="text-sm text-muted-foreground">Choose exactly what you can offer right now. Your exact location is never published; the map uses an approximate area.</p>
+      <p className="text-sm text-muted-foreground">Choose exactly what you can offer right now. Only an approximate area (about 1 km) ever leaves this device; your exact location is never sent or published.</p>
     </div>
 
     {!status.live ? <p className="text-sm text-amber-300">{status.reason ?? "The live Hero Network is not enabled yet."}</p>
@@ -229,6 +228,8 @@ export function HeroAvailabilityPanel() {
             {[1,2,4,8].map((value)=><option value={value} key={value}>{value} hour{value === 1 ? "" : "s"}</option>)}
           </select>
         </label>
+
+        <ZipFallbackInput id="hero-availability-zip" value={zip} onChange={setZip} disabled={busy} />
 
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void goAvailable()} disabled={busy || (!emergencyReady && resources.length === 0) || (emergencyReady && !naloxoneOnCall)}>
@@ -277,7 +278,7 @@ export function HeroAvailabilityPanel() {
               href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(request.location.lat + "," + request.location.lon)}`}
               target="_blank"
               rel="noopener noreferrer"
-            >Open requester-shared location ↗</a>}
+            >Open requester-shared exact location ↗</a>}
             <p className="text-xs text-muted-foreground">Only the accepted Hero receives an exact location or contact method when the requester explicitly opted in. No unrelated profile details are included. For an emergency, keep 911 involved and follow EMS instructions.</p>
             <div className="flex flex-wrap gap-2">
               {request.status === "accepted" && <Button size="sm" onClick={() => void action({ action: "en-route", requestId: request.id })} disabled={busy}>I&apos;m on my way</Button>}

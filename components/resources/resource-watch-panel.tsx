@@ -5,15 +5,8 @@ import Link from "next/link"
 import { Bell, BellOff } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { HERO_RESOURCE_KINDS, HERO_RESOURCE_LABELS, type HeroResourceKind } from "@/lib/hero-alerts"
-
-const locationOnce = () => new Promise<GeolocationPosition>((resolve, reject) => {
-  if (!("geolocation" in navigator)) return reject(new Error("Location is unavailable in this browser."))
-  navigator.geolocation.getCurrentPosition(resolve, reject, {
-    enableHighAccuracy: false,
-    timeout: 10_000,
-    maximumAge: 120_000,
-  })
-})
+import { locationFailureNote, resolveCoarseLocation } from "@/lib/location"
+import { ZipFallbackInput } from "@/components/location/zip-fallback-input"
 
 const base64UrlToBytes = (value: string) => {
   const padding = "=".repeat((4 - value.length % 4) % 4)
@@ -27,6 +20,7 @@ export function ResourceWatchPanel() {
   const [busy, setBusy] = useState(false)
   const [enabled, setEnabled] = useState(false)
   const [note, setNote] = useState("")
+  const [zip, setZip] = useState("")
 
   const enable = async () => {
     setBusy(true)
@@ -41,7 +35,7 @@ export function ResourceWatchPanel() {
       const permission = await Notification.requestPermission()
       if (permission !== "granted") throw new Error("Notification permission was not granted.")
 
-      const position = await locationOnce()
+      const coarse = await resolveCoarseLocation({ zip })
       const registration = await navigator.serviceWorker.ready
       const existing = await registration.pushManager.getSubscription()
       const subscription = existing ?? await registration.pushManager.subscribe({
@@ -56,8 +50,8 @@ export function ResourceWatchPanel() {
           action: "subscribe",
           endpoint: subscription.endpoint,
           resourceKind: kind,
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
+          lat: coarse.lat,
+          lon: coarse.lon,
         }),
       })
       const body = await response.json() as { subscribed?: boolean; note?: string; error?: string }
@@ -69,7 +63,7 @@ export function ResourceWatchPanel() {
       setEnabled(true)
       setNote(body.note ?? "Resource alert enabled for 24 hours.")
     } catch (error) {
-      setNote(error instanceof Error ? error.message : "Could not enable this resource alert.")
+      setNote(locationFailureNote(error, error instanceof Error ? error.message : "Could not enable this resource alert."))
     } finally {
       setBusy(false)
     }
@@ -106,6 +100,7 @@ export function ResourceWatchPanel() {
         {HERO_RESOURCE_KINDS.filter((value)=>value !== "other").map((value)=><option key={value} value={value}>{HERO_RESOURCE_LABELS[value]}</option>)}
       </select>
     </label>
+    <ZipFallbackInput id="resource-watch-zip" value={zip} onChange={setZip} disabled={busy} />
     <div className="flex flex-wrap gap-2">
       {enabled
         ? <Button type="button" variant="outline" onClick={() => void disable()} disabled={busy}><BellOff className="mr-2 h-4 w-4" />Disable alert</Button>

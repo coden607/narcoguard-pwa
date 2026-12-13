@@ -9,7 +9,7 @@ import { HolographicCard } from "@/components/effects/holographic-card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { coarsen } from "@/lib/resource-finder"
+import { getCoarseLocation, LocationError } from "@/lib/location"
 import { spokenResourceSummary, type AngelResources } from "@/lib/angel-resources"
 import { AngelResourceCards } from "@/components/ai/angel-resource-cards"
 import { AngelLogChart } from "@/components/ai/angel-log-chart"
@@ -327,32 +327,33 @@ export function AngelAI({ compact = false, mode = "angel" }: { compact?: boolean
   useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }) }, [messages])
 
   /** Asks the browser for the current position once; resolves with a spoken confirmation. */
-  const shareLocation = (): Promise<string> => new Promise((resolve) => {
+  const shareLocation = async (): Promise<string> => {
     const generation = ++locationGenerationRef.current
-    if (!("geolocation" in navigator)) { setLocationNote("This browser can't share a location. Type a ZIP code instead."); resolve("This browser can't share a location. Say or type your ZIP code instead."); return }
     setLocating(true)
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        if (generation !== locationGenerationRef.current) { resolve("Location sharing was cancelled."); return }
-        const rounded = { lat: coarsen(position.coords.latitude), lon: coarsen(position.coords.longitude) }
-        locationRef.current = rounded
-        setLocation(rounded)
-        if (readRememberChoice(browserStorage())) savePlace(browserStorage(), rounded)
-        // The location the person just chose replaces any ZIP typed earlier.
-        setZip("")
-        setLocating(false)
-        setLocationNote(undefined)
-        resolve("Got it. I'll search near you.")
-      },
-      () => {
-        if (generation !== locationGenerationRef.current) { resolve("Location sharing was cancelled."); return }
-        setLocating(false)
-        setLocationNote("Location was not shared. You can type a ZIP code instead.")
-        resolve("Location was not shared. Say or type your ZIP code instead.")
-      },
-      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 },
-    )
-  })
+    try {
+      // Coarsened to ~1 km on-device inside getCoarseLocation.
+      const rounded = await getCoarseLocation({ timeoutMs: 15_000, maximumAgeMs: 600_000 })
+      if (generation !== locationGenerationRef.current) return "Location sharing was cancelled."
+      locationRef.current = rounded
+      setLocation(rounded)
+      if (readRememberChoice(browserStorage())) savePlace(browserStorage(), rounded)
+      // The location the person just chose replaces any ZIP typed earlier.
+      setZip("")
+      setLocating(false)
+      setLocationNote(undefined)
+      return "Got it. I'll search near you."
+    } catch (error) {
+      if (generation !== locationGenerationRef.current) return "Location sharing was cancelled."
+      setLocating(false)
+      const unsupported = error instanceof LocationError && error.kind === "unsupported"
+      setLocationNote(unsupported
+        ? "This browser can't share a location. Type a ZIP code instead."
+        : "Location was not shared. You can type a ZIP code instead.")
+      return unsupported
+        ? "This browser can't share a location. Say or type your ZIP code instead."
+        : "Location was not shared. Say or type your ZIP code instead."
+    }
+  }
 
   /** The latest request for places that has not been answered with listings yet, e.g. one asked before a location was shared. */
   const pendingSearch = () => {
