@@ -1,5 +1,17 @@
 # Hero network launch plan (design)
 
+> **Status update (Dec 13, 2026):** the real-time dispatch path described
+> below was built and merged (PR #388: presence heartbeat, ring escalation,
+> delivery receipts, simulated-incident harness) with its own flag
+> `HERO_REALTIME_ENABLED` **off** pending Steve's privacy/safety review and
+> hero verification-level decision (default: Steve-approved). The hero
+> migrations, including the realtime migration, are applied. Hero signup,
+> certification, enrollment and availability are live; real-time alerting is
+> not. Note: production `HERO_ALERTS_ENABLED` (the earlier nearby-requests
+> switch) was found already on and is flagged for Steve to confirm or switch
+> off. Where this plan and the merged implementation differ, the
+> implementation and the flag-off gate govern.
+
 Steve's direction (Dec 5, 2026): the whole hero network can be real, so help
 can respond quicker than official responders and save lives. Guardrails:
 911 is always called in parallel and never waited on; heroes supplement,
