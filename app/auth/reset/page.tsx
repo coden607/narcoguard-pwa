@@ -44,6 +44,6 @@ export default function ResetPasswordPage() {
     </form>}
     {message && <p role="status" className="mt-4">{message}</p>}
     <Link className="mt-6 block text-cyan-300 underline" href={done ? '/auth' : '/auth?mode=reset'}>{done ? 'Sign in' : 'Request a new reset link'}</Link>
-    <Link className="mt-4 block text-cyan-300 underline" href="/emergency">Emergency help without an account</Link>
+    <Link className="mt-4 block text-cyan-300 underline" href="/bystander">Emergency help without an account</Link>
   </main>
 }

@@ -6,6 +6,15 @@ const nextConfig = {
     unoptimized: true,
   },
   poweredByHeader: false,
+  async redirects() {
+    return [
+      // Old/bookmarked names for pages that live elsewhere. /emergency was linked from the
+      // password-reset and resource-review screens but never existed as a route (404);
+      // emergency guidance is /bystander, and Find Help (/help) is the resources directory.
+      { source: "/emergency", destination: "/bystander", permanent: false },
+      { source: "/resources", destination: "/help", permanent: false },
+    ]
+  },
   async headers() {
     return [
       {

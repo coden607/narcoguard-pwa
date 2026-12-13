@@ -27,6 +27,8 @@ export default function AuthPage() {
   const [online, setOnline] = useState(true)
   const [google, setGoogle] = useState(false)
   const [apple, setApple] = useState(false)
+  const [providersLoaded, setProvidersLoaded] = useState(false)
+  const [accountsAvailable, setAccountsAvailable] = useState(true)
   const [confirmationRequired, setConfirmationRequired] = useState(false)
 
   useEffect(() => {
@@ -39,14 +41,14 @@ export default function AuthPage() {
       : error === "google-off"
         ? "Google sign-in is not switched on yet. Use email below."
       : error === "apple-off"
-        ? "Apple sign-in is not switched on yet. Use Google or email below."
+        ? "Apple sign-in is not switched on yet. Use email below."
         : error === "apple"
           ? "Apple sign-in did not finish. Try again, or use email below."
           : params.get('reason') === 'expired' ? 'Your session has expired. Sign in to continue where you left off.' : ""
     let cancelled = false
     fetch("/api/auth", { cache: "no-store" })
       .then((r) => r.json())
-      .then((data: { google?: boolean; apple?: boolean }) => { if (!cancelled) { setGoogle(data.google === true); setApple(data.apple === true) } })
+      .then((data: { available?: boolean; google?: boolean; apple?: boolean }) => { if (!cancelled) { setAccountsAvailable(data.available !== false); setGoogle(data.google === true); setApple(data.apple === true); setProvidersLoaded(true) } })
       .catch(() => undefined)
       .finally(() => {
         if (cancelled) return
@@ -167,6 +169,21 @@ export default function AuthPage() {
           <p className="mt-6 text-center text-xs uppercase tracking-wide text-white/50">or use email</p>
         )}
 
+        {providersLoaded && !accountsAvailable && (
+          <p role="status" className="mt-8 rounded-lg border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-100">
+            Accounts are not switched on yet, so sign-in and sign-up cannot work right now. Emergency guidance and resources work without an account.
+          </p>
+        )}
+        {providersLoaded && accountsAvailable && (!google || !apple) && (
+          <p className="mt-4 text-sm text-white/60">
+            {!google && !apple
+              ? "Google and Apple sign-in are not switched on yet. Use email below."
+              : !google
+                ? "Google sign-in is not switched on yet."
+                : "Apple sign-in is not switched on yet."}
+          </p>
+        )}
+
         {!online && <p role="status" className="mt-4 rounded-lg border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-100">Offline. Reconnect to sign in, create an account, or request email links.</p>}
 
         <form onSubmit={submit} aria-busy={busy} className={(google || apple) ? "mt-4 space-y-4" : "mt-8 space-y-4"}>
@@ -184,7 +201,7 @@ export default function AuthPage() {
             Password
             <input required type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 w-full rounded-lg bg-white/10 p-3" minLength={8} maxLength={128} />
           </label>}
-          <button disabled={!online || busy || (mode === 'reset' && cooldown > 0)} className="w-full rounded-lg bg-cyan-500 p-3 font-semibold text-slate-950 disabled:opacity-50">
+          <button disabled={!online || busy || !accountsAvailable || (mode === 'reset' && cooldown > 0)} className="w-full rounded-lg bg-cyan-500 p-3 font-semibold text-slate-950 disabled:opacity-50">
             {busy ? "Working…" : mode === 'reset' ? 'Send reset link' : mode === "login" ? "Sign in" : "Create account"}
           </button>
         </form>
