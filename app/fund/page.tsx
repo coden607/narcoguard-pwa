@@ -182,6 +182,29 @@ export default function FundPage() {
         </div>
       </section>
 
+      {/* NG2 Pro watch concept: planned features, none built */}
+      <section className="py-16 px-4 bg-card/30" aria-labelledby="ng2-pro-concept" data-testid="ng2-pro-concept">
+        <div className="max-w-4xl mx-auto space-y-6">
+          <h2 id="ng2-pro-concept" className="text-3xl font-bold text-center">NG2 Pro watch concept</h2>
+          <p className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-muted-foreground">
+            <strong className="text-foreground">Concept only — none of this exists yet.</strong> The NG2 Pro is a planned concept watch. The three features below are ideas in development: not built hardware, not tested, and not medically validated. They must not be relied on.
+          </p>
+          <ol className="grid gap-4 md:grid-cols-3">
+            {[
+              { title: "1. Self-winding crown (planned)", body: "A crown that auto-winds to charge the watch in a battery emergency — a self-winding mechanism like an automatic watch, planned to turn motion into charge when the battery runs low." },
+              { title: "2. A phone in the watch (planned)", body: "The watch is planned to double as a phone with an eSIM, so the wearer can place calls without their phone nearby. Carrier, regulatory, and safety review are all still ahead of it." },
+              { title: "3. Body-heat charging (planned)", body: "Thermoelectric harvesting is planned to turn body heat into energy, trickle-charging the watch from the wearer's wrist. Output at wrist scale is unproven and has not been measured." },
+            ].map((feature) => (
+              <li key={feature.title} className="rounded-xl border border-primary/20 bg-card/50 p-5">
+                <h3 className="font-semibold mb-2">{feature.title}</h3>
+                <p className="text-sm text-muted-foreground">{feature.body}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="text-muted-foreground">These concepts join the auto-injection research above as part of the Rev 5 program. A donation does not buy a device, a service, or early access to any of them.</p>
+        </div>
+      </section>
+
       {/* The Story */}
       <section className="py-16 px-4">
         <div className="max-w-4xl mx-auto">
