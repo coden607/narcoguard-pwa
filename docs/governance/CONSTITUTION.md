@@ -2,7 +2,7 @@
 
 **Status: FOUNDING DRAFT — NOT YET RATIFIED**
 
-**Version:** 0.3 draft (proposed; awaiting human review)
+**Version:** 0.4 draft (proposed; awaiting human review)
 
 **Publication date:** October 1, 2026
 **Source:** The approved community governance design of September 18, 2026, revised through public draft review. This document remains a proposal: it does not itself create legal rights, an incorporated entity, or binding governance powers. Proposed commitments below are not currently enforceable.
@@ -36,6 +36,16 @@ Consent for location, wearable data, support contacts, reminders and any future 
 Data should be collected only when it serves the person, kept on the person's own device by default, and stored on servers only for a stated purpose, for a stated time, with access limited to people who need it. When a person's words are processed by an outside service, such as an AI model, the person should be told in plain language which service it is and what is known about how it keeps or uses data, before they share anything. If those terms are unknown, that must be said. A data breach affecting people should be disclosed to them promptly.
 
 Protected personal and health data may not be sold or exchanged for governance influence. A person is never reduced to a risk score. Predictions must disclose their evidence, uncertainty and limits; a model with inadequate evidence abstains. Clinical claims require appropriate validation. Emergency and health information must not be exposed through public governance.
+
+## 2A. Privacy guarantees (PROPOSED AMENDMENT — NOT YET ADOPTED)
+
+The guarantees below are proposed for public review. They are not adopted until ratified through the process in section 6, and they narrow no protection in sections 1 or 2.
+
+- **Encryption.** Personal data kept on the person's own device is encrypted at rest where the platform supports it. Any backup or sync of personal data is end-to-end encrypted, with the keys held only by the person; NarcoGuard cannot read it.
+- **No sale, no sharing.** Personal and health data are never sold, rented, or shared with advertisers, data brokers, or other third parties, for any purpose, except as the person explicitly consents for a stated purpose, or as required by law — in which case the person is told unless the law forbids it.
+- **No tracking, no profiling.** NarcoGuard uses no third-party trackers and no analytics or crash reporting that identifies a person without separate opt-in consent. No one is behaviorally profiled. Pattern learning from a person's own logs runs on that person's own device and never leaves it without explicit consent.
+- **Confirmed erasure.** When a person asks for their data to be removed, removal is complete — device, server copies, and backups within a stated time — and the person receives confirmation that it happened.
+- **No surprises.** If a future feature cannot meet these guarantees, it does not ship until it can.
 
 ## 3. Public authority and checks
 
@@ -77,6 +87,7 @@ This is a proposed civic and product framework, not a clinical certification, ch
 
 - 0.2 draft (October 1, 2026): public draft review revision.
 - 0.3 draft (proposed October 9, 2026): basic needs first without conditions; access without accounts, offline lifesaving steps, accessibility and language access; data minimisation with on-device defaults, plain-language disclosure of outside AI services, and breach notice; a new section on volunteer responders (duties, protections, request-only location consent, pilot-first expansion). Drafted with AI assistance at the founder's request; requires human review, rights analysis and approval before it replaces 0.2. It changes no existing protection and narrows none.
+- 0.4 draft (proposed December 5, 2026): proposed privacy guarantees in section 2A — encryption at rest and end-to-end encrypted backup, no sale or sharing of personal and health data, no tracking or profiling, on-device pattern learning, and confirmed erasure. Proposed for public review through the ratification process; not adopted.
 
 ## Founding question
 
