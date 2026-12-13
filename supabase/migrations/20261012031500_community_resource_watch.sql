@@ -220,13 +220,13 @@ grant select, insert, update on public.community_messages to authenticated;
 drop policy if exists resource_watch_server_all on public.resource_watch_subscriptions;
 create policy resource_watch_server_all on public.resource_watch_subscriptions
 for all to anon, authenticated
-using (private.hero_server_authorized())
-with check (private.hero_server_authorized());
+using (public.hero_server_authorized())
+with check (public.hero_server_authorized());
 drop policy if exists user_push_server_all on public.user_push_subscriptions;
 create policy user_push_server_all on public.user_push_subscriptions
 for all to anon, authenticated
-using (private.hero_server_authorized())
-with check (private.hero_server_authorized());
+using (public.hero_server_authorized())
+with check (public.hero_server_authorized());
 
 grant select, insert, update, delete on public.resource_watch_subscriptions to anon;
 grant select, insert, update, delete on public.user_push_subscriptions to anon;
