@@ -24,6 +24,29 @@ export function publicAuthOrigin(request: Request): string {
   }
 }
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"])
+
+/**
+ * Origin for links sent by email (password reset, signup confirmation).
+ * Supabase only allowlists the www and legacy-alias redirect targets, so a
+ * redirect_to built from a preview-deployment host is not allowlisted and
+ * GoTrue silently falls back to site_url — the homepage, with the recovery
+ * session stranded in the URL fragment and no reset form. Email links
+ * therefore always land on the canonical site in production, whatever host
+ * the request came in on. Local development keeps its own origin.
+ */
+export function emailLinkOrigin(request: Request): string {
+  try {
+    const url = new URL(request.url)
+    if (PRODUCTION_HOSTS.has(url.hostname)) return PRODUCTION_ORIGIN
+    if (LOCAL_HOSTS.has(url.hostname)) return url.origin
+    if (process.env.NODE_ENV === "production") return PRODUCTION_ORIGIN
+    return url.origin
+  } catch {
+    return configuredAuthOrigin() || (process.env.NODE_ENV === "production" ? PRODUCTION_ORIGIN : "http://localhost:3000")
+  }
+}
+
 export function googleRedirectUri(origin: string): string {
   return `${origin.replace(/\/+$/, "")}${AUTH_CALLBACK_GOOGLE_PATH}`
 }

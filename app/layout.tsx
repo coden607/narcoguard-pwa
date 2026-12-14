@@ -7,6 +7,7 @@ import Script from "next/script"
 import { Analytics } from "@vercel/analytics/next"
 import { SiteChrome } from "@/components/site-chrome"
 import { AppPinLock } from "@/components/app-pin-lock"
+import { RecoveryFragmentRescue } from "@/components/recovery-fragment-rescue"
 import { SITE_URL } from "@/lib/site-url"
 import { THEME_INIT_SCRIPT } from "@/lib/theme"
 import "./globals.css"
@@ -90,6 +91,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       </head>
       <body className="font-sans antialiased">
+        <RecoveryFragmentRescue />
         <AppPinLock><SiteChrome>{children}</SiteChrome></AppPinLock>
         {process.env.VERCEL ? <Analytics /> : null}
         <InstallPrompt />
