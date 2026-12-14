@@ -111,8 +111,9 @@ export async function resendSignup(email: string, redirectTo?: string, challenge
  * that requested it, where the PKCE verifier cookie does not exist. Without a
  * challenge GoTrue returns the short-lived recovery session in the URL fragment
  * of the redirect target, and the recovery route turns it into an httpOnly
- * cookie. The session lasts 10 minutes, is single-purpose, and is revoked
- * after the password changes.
+ * cookie. The email link itself expires after an hour (Supabase
+ * mailer_otp_exp); the reset cookie lasts 10 minutes, is single-purpose, and
+ * the session is revoked after the password changes.
  */
 export async function requestPasswordReset(email: string, redirectTo: string): Promise<AuthFailure | null> {
   const response = await supabaseRequest(`/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {

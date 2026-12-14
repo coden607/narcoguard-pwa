@@ -47,6 +47,22 @@ test.describe('Authentication recovery with isolated network fixtures', () => {
     await expect(page.getByTestId('account-signed-out')).toBeVisible()
   })
 
+  test('a reset fragment stranded on the homepage is forwarded to the reset form', async ({ page }) => {
+    // GoTrue falls back to site_url when a redirect target is not allowlisted,
+    // landing the recovery session in the homepage fragment. The rescue
+    // forwards it to /api/auth/recovery, which completes to /auth/reset.
+    await page.route('**/api/auth/recovery', async route => {
+      expect(route.request().method()).toBe('POST')
+      expect(route.request().postDataJSON()).toEqual({ access_token: 'fixture-access', refresh_token: 'fixture-refresh' })
+      return route.fulfill({ json: { ok: true } })
+    })
+    await page.route('**/api/auth/password', async route => route.fulfill({ json: { ready: true } }))
+    await page.goto('/#access_token=fixture-access&refresh_token=fixture-refresh&type=recovery')
+    await expect(page).toHaveURL(/\/auth\/reset$/)
+    await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible()
+    await expect(page.getByLabel('New password', { exact: true })).toBeVisible()
+  })
+
   test('password reset validates confirmation, shows success and handles expired link', async ({ page }) => {
     let ready = true
     let writes = 0

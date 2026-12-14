@@ -2,8 +2,8 @@ import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { z } from "zod"
 import { clearSession, ensureProfile, getSession, isAppleSignInEnabled, isAuthConfigured, isGoogleSignInEnabled, resendSignup, requestPasswordReset, signIn, signUp, storeSession, type AuthFailure } from "@/lib/supabase-auth"
-import { emailRedirectUri, publicAuthOrigin, recoveryRedirectUri } from "@/lib/auth-origin"
-import { AUTH_EMAIL_COOLDOWN_SECONDS, recoveryNotice, safeAuthDestination } from "@/lib/auth-recovery"
+import { emailLinkOrigin, emailRedirectUri, recoveryRedirectUri } from "@/lib/auth-origin"
+import { AUTH_EMAIL_COOLDOWN_SECONDS, AUTH_EMAIL_RATE_LIMIT_MESSAGE, recoveryNotice, safeAuthDestination } from "@/lib/auth-recovery"
 import { EMAIL_NEXT_COOKIE, EMAIL_PKCE_COOKIE, challengeFor, createVerifier } from "@/lib/oauth-pkce"
 
 const schema = z.object({
@@ -81,21 +81,32 @@ export async function POST(request: Request) {
       const until = Number(store.get(cooldownName)?.value ?? 0)
       if (until > Date.now()) return NextResponse.json({ error: 'Please wait before requesting another email.', retryAfter: Math.ceil((until - Date.now()) / 1000) }, { status: 429, headers: { 'Retry-After': String(Math.ceil((until - Date.now()) / 1000)), 'Cache-Control': 'private, no-store' } })
       store.set(cooldownName, String(Date.now() + AUTH_EMAIL_COOLDOWN_SECONDS * 1000), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/auth', maxAge: AUTH_EMAIL_COOLDOWN_SECONDS })
+      // Email links always land on the canonical site in production: a
+      // redirect target built from a preview host is not allowlisted in
+      // Supabase, and GoTrue would silently fall back to the homepage with
+      // the session stranded in the fragment. See emailLinkOrigin.
+      let emailError: AuthFailure | null = null
       if (input.action === 'reset-password') {
         // No PKCE verifier is stored: the reset link is usually opened in a mail
         // app or a different browser than the one that requested it, where the
         // verifier cookie does not exist. GoTrue returns the short-lived recovery
         // session in the URL fragment instead; the recovery route turns it into
         // an httpOnly cookie. See app/api/auth/recovery/route.ts.
-        await requestPasswordReset(input.email, `${recoveryRedirectUri(publicAuthOrigin(request))}`)
+        emailError = await requestPasswordReset(input.email, `${recoveryRedirectUri(emailLinkOrigin(request))}`)
       } else {
         const verifier = createVerifier()
         const next = safeAuthDestination(input.next)
-        const resendError = await resendSignup(input.email, `${emailRedirectUri(publicAuthOrigin(request))}`, await challengeFor(verifier))
-        if (!resendError) {
+        emailError = await resendSignup(input.email, `${emailRedirectUri(emailLinkOrigin(request))}`, await challengeFor(verifier))
+        if (!emailError) {
           store.set(EMAIL_PKCE_COOKIE, verifier, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/auth', maxAge: 3600 })
           store.set(EMAIL_NEXT_COOKIE, next, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/auth', maxAge: 3600 })
         }
+      }
+      if (emailError?.status === 429) {
+        // The provider refused to send. Say so honestly instead of promising
+        // an email that never arrives; this reveals nothing about whether
+        // the address has an account.
+        return NextResponse.json({ error: AUTH_EMAIL_RATE_LIMIT_MESSAGE, code: 'email_rate_limited' }, { status: 429, headers: { 'Cache-Control': 'private, no-store' } })
       }
       // Provider responses can reveal account state. Keep all accepted addresses indistinguishable.
       return NextResponse.json({ success: true, confirmationRequired: input.action === 'resend-signup', retryAfter: AUTH_EMAIL_COOLDOWN_SECONDS, message: recoveryNotice(input.action) }, { headers: { 'Cache-Control': 'private, no-store' } })
@@ -110,7 +121,7 @@ export async function POST(request: Request) {
     let attempt: Awaited<ReturnType<typeof signIn>>
     if (input.action === "signup") {
       signupVerifier = createVerifier()
-      attempt = await signUp(input.email, input.password, displayName as string, `${emailRedirectUri(publicAuthOrigin(request))}`, await challengeFor(signupVerifier))
+      attempt = await signUp(input.email, input.password, displayName as string, `${emailRedirectUri(emailLinkOrigin(request))}`, await challengeFor(signupVerifier))
     } else {
       attempt = await signIn(input.email, input.password)
     }

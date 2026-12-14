@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { safeAuthDestination, recoveryNotice, recoveryInterstitialHtml, AUTH_EMAIL_COOLDOWN_SECONDS } from '../lib/auth-recovery'
+import { safeAuthDestination, recoveryNotice, recoveryInterstitialHtml, recoveryFragmentTarget, AUTH_EMAIL_COOLDOWN_SECONDS, AUTH_EMAIL_RATE_LIMIT_MESSAGE } from '../lib/auth-recovery'
+import { emailLinkOrigin } from '../lib/auth-origin'
 import { requestPasswordReset, updatePassword } from '../lib/supabase-auth'
 
 test('return destinations retain safe local paths and reject redirect tricks and token URLs', () => {
@@ -57,4 +58,50 @@ test('the recovery interstitial hands fragment tokens to the server once and mov
   assert.match(html, /history\.replaceState/)
   assert.match(html, /Request a new link/)
   assert.doesNotMatch(html, /access_token=/)
+  // The fragment is stripped before anything else can leak it, a transient
+  // failure offers a retry instead of a false "expired", and no-JS visitors
+  // get honest guidance instead of a stuck spinner.
+  assert.ok(html.indexOf('history.replaceState') < html.indexOf("fetch('/api/auth/recovery'"))
+  assert.match(html, /id="retry"/)
+  assert.match(html, /<noscript>/)
+  assert.match(html, /within an hour/)
+  assert.doesNotMatch(html, /10 minutes/)
+  assert.match(recoveryNotice('reset-password'), /within an hour/)
+  assert.match(recoveryNotice('reset-password'), /newest link/)
+  assert.match(AUTH_EMAIL_RATE_LIMIT_MESSAGE, /not sent/)
+  assert.doesNotMatch(AUTH_EMAIL_RATE_LIMIT_MESSAGE, /account exists|no account/i)
+})
+
+test('email links always land on the canonical site in production, whatever host asked', () => {
+  const previous = process.env.NODE_ENV
+  try {
+    Object.assign(process.env, { NODE_ENV: 'production' })
+    // A preview-deployment redirect target is not allowlisted in Supabase;
+    // GoTrue would fall back to the homepage and strand the reset session.
+    assert.equal(emailLinkOrigin(new Request('https://narcoguard-pwa-git-fix-stephens-projects-8fbc16d0.vercel.app/api/auth')), 'https://www.narcoguard.app')
+    assert.equal(emailLinkOrigin(new Request('https://narcoguard.app/api/auth')), 'https://www.narcoguard.app')
+    assert.equal(emailLinkOrigin(new Request('https://narcoguard-pwa.vercel.app/api/auth')), 'https://www.narcoguard.app')
+    assert.equal(emailLinkOrigin(new Request('https://www.narcoguard.app/api/auth')), 'https://www.narcoguard.app')
+    assert.equal(emailLinkOrigin(new Request('http://localhost:3000/api/auth')), 'http://localhost:3000')
+    Object.assign(process.env, { NODE_ENV: 'development' })
+    assert.equal(emailLinkOrigin(new Request('https://preview.example.test/api/auth')), 'https://preview.example.test')
+  } finally {
+    if (previous === undefined) delete (process.env as Record<string, string | undefined>).NODE_ENV
+    else Object.assign(process.env, { NODE_ENV: previous })
+  }
+})
+
+test('a recovery fragment stranded on the wrong page is forwarded to the recovery route', () => {
+  const fragment = '#access_token=tok&refresh_token=ref&type=recovery'
+  assert.equal(recoveryFragmentTarget(fragment, '/'), '/api/auth/recovery#access_token=tok&refresh_token=ref&type=recovery')
+  assert.equal(recoveryFragmentTarget(fragment, '/auth'), '/api/auth/recovery#access_token=tok&refresh_token=ref&type=recovery')
+  assert.equal(recoveryFragmentTarget(fragment, '/auth/reset'), '/api/auth/recovery#access_token=tok&refresh_token=ref&type=recovery')
+  // Expired email links land with an otp_expired error fragment.
+  assert.match(recoveryFragmentTarget('#error=access_denied&error_code=otp_expired', '/') ?? '', /^\/api\/auth\/recovery#/)
+  // Ordinary anchors and other auth fragments are left alone.
+  assert.equal(recoveryFragmentTarget('#section-2', '/'), null)
+  assert.equal(recoveryFragmentTarget('#access_token=tok&type=signup', '/'), null)
+  assert.equal(recoveryFragmentTarget('#access_token=tok', '/'), null)
+  assert.equal(recoveryFragmentTarget('', '/'), null)
+  assert.equal(recoveryFragmentTarget(fragment, '/api/auth/recovery'), null)
 })

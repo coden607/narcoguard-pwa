@@ -170,3 +170,46 @@ test('expired sessions clear stale cookies and return only a safe local destinat
     assert.equal(result.result.headers.get('cache-control'), 'private, no-store')
   } finally { globalThis.fetch = original; delete process.env.SUPABASE_URL; delete process.env.SUPABASE_ANON_KEY }
 })
+
+test('reset requested from a preview host still emails a canonical www link, and a provider rate limit is honest', async () => {
+  const original = globalThis.fetch
+  const previousNodeEnv = process.env.NODE_ENV
+  process.env.SUPABASE_URL = 'https://example.supabase.co'; process.env.SUPABASE_ANON_KEY = 'test-key'
+  Object.assign(process.env, { NODE_ENV: 'production' })
+  const preview = 'https://narcoguard-pwa-git-fix-stephens-projects-8fbc16d0.vercel.app'
+  const resetFromPreview = () => new NextRequest(`${preview}/api/auth`, {
+    method: 'POST',
+    headers: { Origin: preview, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'reset-password', email: 'person@example.invalid' }),
+  })
+  try {
+    const calls: string[] = []
+    globalThis.fetch = async (url) => { calls.push(String(url)); return Response.json({}) }
+    const sent = resetFromPreview()
+    const outcome = await inRequest(sent, () => POST(sent))
+    assert.equal(outcome.result.status, 200)
+    // The emailed link must target an allowlisted origin, not the preview
+    // host, or GoTrue falls back to the homepage and strands the session.
+    assert.equal(new URL(calls[0]).searchParams.get('redirect_to'), 'https://www.narcoguard.app/api/auth/recovery')
+    const generic = await outcome.result.json()
+    assert.match(generic.message, /^If this address has an account/)
+    assert.match(generic.message, /within an hour/)
+
+    // When the provider refuses to send (email rate limit), say so instead
+    // of promising an email that never arrives — without revealing whether
+    // the address has an account.
+    globalThis.fetch = async () => Response.json({ error_code: 'over_email_send_rate_limit', msg: 'email rate limit exceeded' }, { status: 429 })
+    const limited = resetFromPreview()
+    const refused = await inRequest(limited, () => POST(limited))
+    assert.equal(refused.result.status, 429)
+    const body = await refused.result.json()
+    assert.equal(body.code, 'email_rate_limited')
+    assert.match(body.error, /not sent/)
+    assert.equal(JSON.stringify(body).includes('over_email_send_rate_limit'), false)
+  } finally {
+    globalThis.fetch = original
+    delete process.env.SUPABASE_URL; delete process.env.SUPABASE_ANON_KEY
+    if (previousNodeEnv === undefined) delete (process.env as Record<string, string | undefined>).NODE_ENV
+    else Object.assign(process.env, { NODE_ENV: previousNodeEnv })
+  }
+})
