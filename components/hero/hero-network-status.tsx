@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 
 export function HeroNetworkStatus() {
   const [networkLive, setNetworkLive] = useState(false)
+  const [statusKnown, setStatusKnown] = useState(false)
   const [onCallCount, setOnCallCount] = useState<number | null>(null)
 
   useEffect(() => {
@@ -20,16 +21,29 @@ export function HeroNetworkStatus() {
       .then((body: { nearbyRequests?: boolean; onCallCount?: number | null }) => {
         if (cancelled) return
         setNetworkLive(body.nearbyRequests === true)
+        setStatusKnown(true)
         setOnCallCount(typeof body.onCallCount === "number" ? body.onCallCount : null)
       })
       .catch(() => {
         if (!cancelled) {
           setNetworkLive(false)
           setOnCallCount(null)
+          setStatusKnown(true)
         }
       })
     return () => { cancelled = true }
   }, [])
+
+  // "Switched on" is not coverage. Only claim a live network when eligible
+  // Heroes are actually on call; zero on call must say so plainly.
+  const hasCoverage = networkLive && onCallCount !== null && onCallCount > 0
+  const statusLabel = !statusKnown
+    ? "Checking network status…"
+    : hasCoverage
+      ? `Live network — ${onCallCount} Hero${onCallCount === 1 ? "" : "es"} on call`
+      : networkLive
+        ? "Switched on, but no Heroes on call right now — call 911"
+        : "Network not live yet — call 911 in an emergency"
 
   return (
     <HolographicCard className="p-6" glowIntensity="high">
@@ -37,8 +51,8 @@ export function HeroNetworkStatus() {
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold font-orbitron">HERO NETWORK</h3>
           <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full ${networkLive ? "bg-green-500" : "bg-amber-500"}`} />
-            <span className="text-xs text-muted-foreground">{networkLive ? "Live network" : "Network not live yet"}</span>
+            <div className={`w-2 h-2 rounded-full ${hasCoverage ? "bg-green-500" : "bg-amber-500"}`} />
+            <span className="text-xs text-muted-foreground">{statusLabel}</span>
           </div>
         </div>
 
@@ -61,9 +75,13 @@ export function HeroNetworkStatus() {
               <MapPin className="w-5 h-5 text-secondary pulse-glow" />
               <span className="text-xs text-muted-foreground">Nearby</span>
             </div>
-            <p className="text-3xl font-bold glow-text">{networkLive ? "Live" : "Off"}</p>
+            <p className="text-3xl font-bold glow-text">{hasCoverage ? "Live" : networkLive ? "On, no coverage" : "Off"}</p>
             <p className="text-[11px] text-muted-foreground mt-1">
-              {networkLive ? "Nearby requests are switched on" : "Nearby dispatch is not live"}
+              {hasCoverage
+                ? "Nearby requests are switched on and Heroes are on call. Still call 911 first."
+                : networkLive
+                  ? "Nearby requests are switched on, but no Heroes are on call right now, so a request may reach nobody. Call 911."
+                  : "Nearby requests are not live. Call 911 in an emergency."}
             </p>
           </div>
         </div>
