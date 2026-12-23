@@ -302,9 +302,9 @@ export async function POST(request: Request) {
     if (prepared.request.kind === "resource" && prepared.request.resourceKind === "other" && !meetingNote) {
       return json({ error: "Describe the practical help you need in the private handoff note." }, 400)
     }
-    if (prepared.request.kind === "emergency" && !shareExact) {
-      return json({ error: "To dispatch a volunteer to an emergency, explicitly allow the accepted Hero to receive your exact location. 911 remains primary." }, 400)
-    }
+    // Exact location is opt-in only: an emergency request works coarse-only.
+    // When the requester does opt in, it is sealed and revealed only to the
+    // Hero who accepts, then wiped on complete/cancel.
     if (prepared.request.kind === "resource" && !shareExact && !meetingNote) {
       return json({ error: "Choose exact-location sharing with the accepted Hero or enter a short public meeting-point note." }, 400)
     }
@@ -335,7 +335,7 @@ export async function POST(request: Request) {
     if (!saved?.ok) return json({ error: prepared.request.kind === "emergency" ? "The request could not be sent. Stay with 911." : "The resource request could not be posted." }, 503)
     const [row] = (await saved.json()) as RequestRow[]
     if (row?.id) {
-      // Real-time path (flag OFF by default): verified, present Heroes in the
+      // Real-time path (HERO_REALTIME_ENABLED): verified, present Heroes in the
       // nearest ring are notified now; escalation widens the ring if nobody
       // acks inside the window. 911 was already confirmed before this point
       // and is never delayed by matching. With the flag off, the existing

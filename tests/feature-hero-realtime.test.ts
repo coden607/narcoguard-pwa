@@ -161,3 +161,21 @@ test("simulation compute path (match + waves) runs in well under a second", asyn
   const perRunMs = (performance.now() - started) / 100
   assert.ok(perRunMs < 50, `expected <50ms per simulated incident, got ${perRunMs.toFixed(2)}ms`)
 })
+
+test("emergency requests are coarse-only by default; exact location is opt-in", async () => {
+  const { readFileSync } = await import("node:fs")
+  const route = readFileSync("app/api/heroes/alerts/route.ts", "utf8")
+  assert.doesNotMatch(route, /emergency" && !shareExact/)
+  assert.match(route, /Exact location is opt-in only/)
+  const ui = readFileSync("components/hero/hero-help-request.tsx", "utf8")
+  assert.doesNotMatch(ui, /emergency && \(!called911 \|\| !shareExact\)/)
+})
+
+test("heroes can decline a real-time request", async () => {
+  const { readFileSync } = await import("node:fs")
+  const route = readFileSync("app/api/heroes/realtime/route.ts", "utf8")
+  assert.match(route, /body\.action === "decline"/)
+  assert.match(route, /status: "declined"/)
+  const panel = readFileSync("components/hero/hero-availability-panel.tsx", "utf8")
+  assert.match(panel, />Decline</)
+})

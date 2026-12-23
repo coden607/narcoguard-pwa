@@ -1,16 +1,18 @@
 # Hero network launch plan (design)
 
-> **Status update (Dec 13, 2026):** the real-time dispatch path described
-> below was built and merged (PR #388: presence heartbeat, ring escalation,
-> delivery receipts, simulated-incident harness) with its own flag
-> `HERO_REALTIME_ENABLED` **off** pending Steve's privacy/safety review and
-> hero verification-level decision (default: Steve-approved). The hero
-> migrations, including the realtime migration, are applied. Hero signup,
-> certification, enrollment and availability are live; real-time alerting is
-> not. Note: production `HERO_ALERTS_ENABLED` (the earlier nearby-requests
-> switch) was found already on and is flagged for Steve to confirm or switch
-> off. Where this plan and the merged implementation differ, the
-> implementation and the flag-off gate govern.
+> **Status update (Dec 23, 2026):** Steve approved launch and directed
+> real-time Hero alerts **ON** in production. `HERO_ALERTS_ENABLED=true` and
+> `HERO_REALTIME_ENABLED=true` in Vercel production. Verification level stays
+> the strict default **steve-approved** (`HERO_VERIFICATION_REQUIRED` unset):
+> a Hero with no verification record counts only as self-attested and does
+> not receive real alerts until Steve approves them (a `hero_verifications`
+> row at level `steve-approved`). Exact location is opt-in only; coarse-only
+> emergency requests work. Heroes can accept or decline. 911 stays first and
+> primary; this is not dispatch and coverage may be zero. Escalation
+> ring-widening still needs a cron caller holding `HERO_ESCALATION_SECRET`.
+> Auth email note: Supabase built-in mail is capped at 2 emails/hour with no
+> custom SMTP configured, so signup confirmation and password-reset email
+> need custom SMTP credentials from Steve to scale beyond that.
 
 Steve's direction (Dec 5, 2026): the whole hero network can be real, so help
 can respond quicker than official responders and save lives. Guardrails:

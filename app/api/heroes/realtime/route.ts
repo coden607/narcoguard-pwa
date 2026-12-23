@@ -67,7 +67,7 @@ export async function GET() {
     myVerificationRecorded: verification.recorded,
     note: status.live
       ? "Real-time alerts reach verified, opted-in, currently-available Heroes. 911 stays primary."
-      : "Hero signup, certification, enrollment and on-call readiness work now. Real-time emergency alerts stay off until Steve's safety/privacy review turns them on.",
+      : "Hero signup, certification, enrollment and on-call readiness work now. Real-time emergency alerts are not enabled in this environment.",
   })
 }
 
@@ -172,6 +172,22 @@ export async function POST(request: Request) {
     if (!fallback?.ok) return json({ error: "Could not record presence. Go available first." }, 503)
     const rows = (await fallback.json()) as unknown[]
     return json({ heartbeat: rows.length > 0, stored: "updated_at-fallback", expiresInMs: HEARTBEAT_TTL_MS })
+  }
+
+  if (body.action === "decline") {
+    if (!status.live) return json({ error: status.reason, live: false }, 503)
+    if (typeof body.requestId !== "string") return json({ error: "Request ID is missing." }, 400)
+    const now = new Date().toISOString()
+    const delivery = await heroServerRest(
+      "hero_alert_deliveries?on_conflict=request_id,hero_id,channel",
+      {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify({ request_id: body.requestId, hero_id: auth.user.id, wave: 0, channel: "realtime", status: "declined", acked_at: now }),
+      },
+    ).catch(() => null)
+    if (!delivery?.ok) return json({ error: "Could not record your decline. You can also pause availability." }, 503)
+    return json({ declined: true, note: "Declined. Other nearby Heroes can still be alerted; 911 stays primary." })
   }
 
   if (body.action === "ack") {

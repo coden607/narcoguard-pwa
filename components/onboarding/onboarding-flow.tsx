@@ -718,17 +718,18 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         <div className="space-y-4">
           <h3 className="text-xl font-bold">What is a Hero?</h3>
           <p className="text-muted-foreground">
-            Heroes would be trained community members who carry naloxone and choose to respond to nearby overdoses. The
-            network is planned, not live: no alerts are sent today.
+            Heroes are trained community members who carry naloxone and choose to respond to nearby overdoses. The
+            network is live for verified, opted-in Heroes, but coverage depends on a Hero being on call nearby —
+            always call 911 first.
           </p>
         </div>
 
         <div className="space-y-4">
-          <h4 className="font-semibold">What the role would include, once a reviewed network exists:</h4>
+          <h4 className="font-semibold">What the role includes:</h4>
           <ul className="space-y-3 text-sm">
             <li className="flex items-start gap-3">
               <Check className="w-5 h-5 text-green-500 mt-0.5 shrink-0" />
-              <span>Choose whether to respond if nearby requests are later switched on</span>
+              <span>Choose whether to accept or decline each nearby request</span>
             </li>
             <li className="flex items-start gap-3">
               <Check className="w-5 h-5 text-green-500 mt-0.5 shrink-0" />
