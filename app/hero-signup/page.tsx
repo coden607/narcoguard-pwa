@@ -104,7 +104,7 @@ export default function HeroSignup() {
       setNaloxoneReady(body.hero.naloxone_ready)
       setNaloxoneExpiresOn(body.hero.naloxone_expires_on ?? "")
       setNote(body.hero.on_call
-        ? "You are On Call. Keep naloxone physically with you and leave On Call if that changes. Nearby requests stay off until they are separately switched on."
+        ? "You are On Call. Keep naloxone physically with you and leave On Call if that changes. Nearby real-time requests can reach you while you are available and verified."
         : "You are Off Call. Nearby requests are unchanged.")
     } catch {
       setNote("Could not reach NarcoGuard. Check your connection.")
@@ -132,7 +132,7 @@ export default function HeroSignup() {
         <div id="hero-setup" className="text-center space-y-4 scroll-mt-24">
           <Shield className="w-20 h-20 mx-auto text-primary pulse-glow" aria-hidden="true" />
           <h1 className="text-4xl font-bold glow-text">Become a Hero</h1>
-          <p className="rounded-lg border p-3 text-sm" role="status">Hero signup, certification, enrollment and on-call readiness work now. Real-time Hero alerts launch after safety review — sign up and train now. Heroes supplement 911; they never replace it.</p>
+          <p className="rounded-lg border p-3 text-sm" role="status">Hero signup, certification, enrollment and on-call readiness work now, and real-time Hero alerts are live for verified, opted-in Heroes. Coverage depends on Heroes being on call nearby — there may be none. Heroes supplement 911; they never replace it.</p>
           <p className="text-lg text-muted-foreground">We need trained Heroes. A lifesaving emergency Hero must earn certification: learn the overdose-response steps, pass the certification test at 100%, enroll with the current certificate, carry naloxone while on call, then explicitly choose emergency responder mode.</p>
           <div className="flex flex-wrap justify-center gap-3">
             <Button asChild size="lg">
@@ -187,7 +187,7 @@ export default function HeroSignup() {
             {hero?.enrolled && (
               <div className="space-y-4 rounded-lg border p-4" data-testid="hero-readiness">
                 <h3 className="font-semibold">On-call readiness</h3>
-                <p className="text-sm text-muted-foreground">This records that you are carrying unexpired naloxone. It does not send you anywhere, and nearby Hero requests stay off until a separate review switches them on.</p>
+                <p className="text-sm text-muted-foreground">This records that you are carrying unexpired naloxone. Going available is what lets nearby real-time requests reach you; you choose whether to accept each one.</p>
                 <div className="rounded-lg border p-4 text-sm space-y-1">
                   <p><strong>Certification:</strong> {certCurrent ? "Current" : "Expired or still loading today's date"}</p>
                   <p><strong>On-call state:</strong> {hero.on_call ? "On Call" : "Off Call"}</p>

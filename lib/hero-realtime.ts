@@ -129,15 +129,16 @@ export function matchRealtimeHeroes(input: {
     .slice(0, MAX_HEROES_PER_WAVE)
 }
 
-export const DELIVERY_STATUSES = ["queued", "sent", "delivered", "failed", "acked"] as const
+export const DELIVERY_STATUSES = ["queued", "sent", "delivered", "failed", "acked", "declined"] as const
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number]
 
 const TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
-  queued: ["sent", "failed"],
-  sent: ["delivered", "failed", "acked"],
-  delivered: ["acked"],
+  queued: ["sent", "failed", "declined"],
+  sent: ["delivered", "failed", "acked", "declined"],
+  delivered: ["acked", "declined"],
   failed: [],
   acked: [],
+  declined: [],
 }
 
 export const canTransitionDelivery = (from: DeliveryStatus, to: DeliveryStatus) => TRANSITIONS[from].includes(to)

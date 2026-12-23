@@ -41,7 +41,7 @@ const GOALS = [
   { icon: HeartPulse, title: "Vital-sign sensing research", text: "Wrist sensing research for heart rate, an oxygen estimate and motion. It does not detect overdose today, and accuracy has not been validated." },
   { icon: Phone, title: "SOS and emergency call", text: "Planned SOS and emergency-call functions, with the overdose response steps on screen." },
   { icon: Bell, title: "Alarm", text: "A planned alarm as part of the safety functions both sizes share." },
-  { icon: Users, title: "Hero Network access", text: "A planned link to the NarcoGuard Hero Network of trained volunteers. The network is not live yet." },
+  { icon: Users, title: "Hero Network access", text: "Access to the NarcoGuard Hero Network of trained volunteers, live for verified, opted-in Heroes where coverage exists. Always call 911 first." },
   { icon: Sun, title: "Power design", text: "Wireless charging, with solar cells in the band as a research addition. Battery life is a design target and has not been measured." },
   { icon: Shield, title: "Privacy", text: "Any camera stays optional and off by default. A privacy and security review is still required, and no HIPAA claim is made." },
 ]

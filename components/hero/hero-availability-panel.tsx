@@ -59,6 +59,7 @@ export function HeroAvailabilityPanel() {
   const [pushSupported, setPushSupported] = useState(false)
   const [pushEnabled, setPushEnabled] = useState(false)
   const [zip, setZip] = useState("")
+  const [declined, setDeclined] = useState<string[]>([])
 
   const refresh = useCallback(async () => {
     try {
@@ -150,6 +151,28 @@ export function HeroAvailabilityPanel() {
     } catch (error) {
       setBusy(false)
       setNote(locationFailureNote(error, "Your approximate location is required to appear in a nearby Hero area."))
+    }
+  }
+
+  const decline = async (requestId: string) => {
+    setBusy(true)
+    try {
+      const response = await fetch("/api/heroes/realtime", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "decline", requestId }),
+      })
+      const body = await response.json() as { declined?: boolean; note?: string; error?: string }
+      if (response.ok && body.declined) {
+        setDeclined((current) => [...current, requestId])
+        setNote(body.note ?? "Declined.")
+      } else {
+        setNote(body.error ?? "Could not record your decline.")
+      }
+    } catch {
+      setNote("Could not reach NarcoGuard. Check your connection.")
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -269,10 +292,13 @@ export function HeroAvailabilityPanel() {
 
         <div className="space-y-3">
           <h3 className="font-semibold">Nearby requests I can help with</h3>
-          {(status.requests ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No matching open requests right now.</p> :
-            (status.requests ?? []).map((request) => <article key={request.id} className="border rounded p-3 space-y-2">
+          {(status.requests ?? []).filter((request) => !declined.includes(request.id)).length === 0 ? <p className="text-sm text-muted-foreground">No matching open requests right now.</p> :
+            (status.requests ?? []).filter((request) => !declined.includes(request.id)).map((request) => <article key={request.id} className="border rounded p-3 space-y-2">
               <p className="text-sm">{request.text}</p>
-              <Button size="sm" onClick={() => void action({ action: "accept", requestId: request.id })} disabled={busy}>Accept request</Button>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => void action({ action: "accept", requestId: request.id })} disabled={busy}>Accept request</Button>
+                <Button size="sm" variant="outline" onClick={() => void decline(request.id)} disabled={busy}>Decline</Button>
+              </div>
             </article>)}
         </div>
 

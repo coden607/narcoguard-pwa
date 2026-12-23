@@ -227,9 +227,9 @@ export function HeroHelpRequest() {
     {!shareExact && <ZipFallbackInput id="hero-request-zip" value={zip} onChange={setZip} disabled={busy} />}
     {shareExact && <p className="text-xs text-muted-foreground">Exact-location sharing uses this device&apos;s location, so the ZIP option is hidden while it is ticked.</p>}
 
-    {emergency && !shareExact && <p className="text-xs text-amber-300">Emergency Hero dispatch needs your explicit permission to share the exact location with the Hero who accepts.</p>}
+    {emergency && !shareExact && <p className="text-xs text-amber-300">Coarse area only: Heroes see your approximate area, not your exact location. Tick the box above only if you want the Hero who accepts to receive your exact location.</p>}
 
-    <Button onClick={() => void send()} disabled={busy || (emergency && (!called911 || !shareExact)) || (!emergency && !shareExact && !meetingNote.trim()) || (!emergency && kind === "other" && !meetingNote.trim()) || (!emergency && shareContact && !contactValue.trim())}>
+    <Button onClick={() => void send()} disabled={busy || (emergency && !called911) || (!emergency && !shareExact && !meetingNote.trim()) || (!emergency && kind === "other" && !meetingNote.trim()) || (!emergency && shareContact && !contactValue.trim())}>
       {busy ? "Posting…" : emergency ? "Request nearby emergency Hero" : `Request ${HERO_RESOURCE_LABELS[kind]}`}
     </Button>
     <p className="text-xs text-muted-foreground">NarcoGuard cannot guarantee a Hero or resource is available. For immediate danger, call 911.</p>
