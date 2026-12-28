@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { CertificationTest, HERO_CERTIFICATE_KEY } from "@/components/hero/certification-test"
 import { HeroAvailabilityPanel } from "@/components/hero/hero-availability-panel"
 import { PracticalHelpOfferPanel } from "@/components/hero/practical-help-offer-panel"
+import { HeroAdminPanel } from "@/components/hero/hero-admin-panel"
 import { readinessView } from "@/lib/hero-readiness"
 
 type HeroState = {
@@ -219,9 +220,11 @@ export default function HeroSignup() {
             )}
             {note && <p className="text-sm" role="status">{note} {note.startsWith("Sign in") && <Link href="/auth?next=%2Fhero-signup" className="underline text-primary">Sign in</Link>}</p>}
             <p className="text-sm text-muted-foreground">
-              {status?.nearbyRequests
-                ? "Nearby Hero/resource requests are enabled in the network infrastructure. Every Hero still chooses when to go available and what they can offer; NarcoGuard does not guarantee that anyone is currently nearby."
-                : "Nearby Hero/resource requests are not enabled in this environment yet."}
+              {!status
+                ? "Checking Hero Network status…"
+                : status.nearbyRequests
+                  ? "Nearby Hero/resource requests are live for verified, opted-in Heroes. Every Hero still chooses when to go available and what they can offer; NarcoGuard does not guarantee that anyone is currently nearby."
+                  : "Nearby Hero/resource requests are not enabled in this environment yet."}
               {" "}Emergency-ready mode requires explicit opt-in, a current certificate, naloxone-on-call attestation, and the ability to pause or leave at any time. Heroes never replace 911.
             </p>
           </section>
@@ -232,6 +235,7 @@ export default function HeroSignup() {
         </HolographicCard>
 
         <HolographicCard className="p-6 sm:p-8">
+          <HeroAdminPanel />
           <HeroAvailabilityPanel />
           <div className="mt-5 rounded-lg border p-4 text-sm">
             <strong>Optional community connection</strong>
