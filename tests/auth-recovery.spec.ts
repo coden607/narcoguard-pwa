@@ -52,6 +52,10 @@ test.describe('Authentication recovery with isolated network fixtures', () => {
     // landing the recovery session in the homepage fragment. The rescue
     // forwards it to /api/auth/recovery, which completes to /auth/reset.
     await page.route('**/api/auth/recovery', async route => {
+      // The rescue first navigates (GET) to the recovery route, whose
+      // interstitial page reads the fragment and POSTs the tokens back.
+      // Let that real GET through; intercept only the token POST.
+      if (route.request().method() === 'GET') return route.continue()
       expect(route.request().method()).toBe('POST')
       expect(route.request().postDataJSON()).toEqual({ access_token: 'fixture-access', refresh_token: 'fixture-refresh' })
       return route.fulfill({ json: { ok: true } })
