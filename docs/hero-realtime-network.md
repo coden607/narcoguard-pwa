@@ -91,3 +91,19 @@ system, not a medical device, and it does not detect overdoses.
   stays coarse-cell-only.
 - Auth verification is a sibling workstream; this PR only fixes the
   sign-in return destination for hero signup.
+
+## Dec 28, 2026 update — live, escalation, approvals, auth mail
+- Realtime is ON in production (steve-approved). Earlier flag-OFF text above is history.
+- Escalation ring-widening no longer needs a paid cron: status polling
+  (Hero panel / waiting screen, every 15s) opportunistically runs the sweep
+  server-side (throttled 15s/instance, no secret exposed); the
+  HERO_ESCALATION_SECRET sweep remains for an external caller.
+- Owner approval flow: signed-in owner (HERO_ADMIN_EMAILS, default
+  coden607@gmail.com) sees enrolled Heroes on /hero-signup and approves/revokes.
+  Nobody else can approve; approval is never automatic.
+- Auth mail: Supabase built-in mail caps at 2 emails/hour total. Custom SMTP
+  (Steve's credentials in Supabase dashboard → Authentication → SMTP) is the
+  fix to scale signup/reset; the app already surfaces rate-limit honestly and
+  never promises an unsent email. Do not disable email confirmation to bypass.
+- iPhone push requires the installed PWA (Share → Add to Home Screen), then
+  Enable request notifications in Hero availability.

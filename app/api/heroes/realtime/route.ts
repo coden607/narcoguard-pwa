@@ -5,12 +5,11 @@ import {
   HEARTBEAT_INTERVAL_MS,
   HEARTBEAT_TTL_MS,
   isVerificationLevel,
-  nextEscalation,
   realtimeStatus,
   simulateIncident,
   syntheticHeroes,
 } from "@/lib/hero-realtime"
-import { notifyRealtimeWave } from "@/lib/hero-realtime-server"
+import { escalateDueHeroRequests, maybeEscalateDueHeroRequests } from "@/lib/hero-escalation-server"
 import { getAuthContext, heroServerRest } from "@/lib/supabase-auth"
 
 // Real-time Hero network control surface.
@@ -55,6 +54,7 @@ async function ownVerification(userId: string) {
 }
 
 export async function GET() {
+  await maybeEscalateDueHeroRequests()
   const status = realtimeStatus(process.env)
   const auth = await getAuthContext().catch(() => null)
   const verification = auth ? await ownVerification(auth.user.id) : { level: null, recorded: false }
@@ -110,36 +110,8 @@ export async function POST(request: Request) {
     if (!secretMatches(request.headers.get("x-hero-escalation-secret"), process.env.HERO_ESCALATION_SECRET)) {
       return json({ error: "Not authorized." }, 401)
     }
-    if (!status.live) return json({ live: false, escalated: 0, reason: status.reason })
-    const open = await heroServerRest(
-      `hero_requests?select=id,cell,status,expires_at,escalation_wave,first_notified_at,ack_deadline_at&kind=eq.emergency&status=eq.open&expires_at=gt.${new Date().toISOString()}`,
-    ).catch(() => null)
-    if (!open?.ok) return json({ error: "Escalation bookkeeping is not available yet (migration pending)." }, 503)
-    const rows = (await open.json()) as {
-      id: string
-      cell: string
-      expires_at: string
-      escalation_wave: number | null
-      first_notified_at: string | null
-    }[]
-    let escalated = 0
-    for (const row of rows) {
-      if (!row.first_notified_at) continue
-      const next = nextEscalation(
-        {
-          wave: row.escalation_wave ?? 0,
-          firstNotifiedAt: Date.parse(row.first_notified_at),
-          ackedAt: null,
-          expiresAt: Date.parse(row.expires_at),
-        },
-        Date.now(),
-        status.ackWindowMs,
-      )
-      if (next === null) continue
-      const result = await notifyRealtimeWave({ requestId: row.id, requestCell: row.cell, wave: next })
-      if (result.live) escalated++
-    }
-    return json({ live: true, checked: rows.length, escalated })
+    const result = await escalateDueHeroRequests()
+    return json(result)
   }
 
   if (!isSameOrigin(request)) return json({ error: "Cross-origin request rejected" }, 403)

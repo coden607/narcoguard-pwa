@@ -20,6 +20,7 @@ import { heroCanRelease, type HeroRequestStatus } from "@/lib/hero-lifecycle"
 import { sendEmptyWebPush, vapidConfigured } from "@/lib/hero-push"
 import { realtimeStatus } from "@/lib/hero-realtime"
 import { notifyRealtimeWave } from "@/lib/hero-realtime-server"
+import { maybeEscalateDueHeroRequests } from "@/lib/hero-escalation-server"
 import { getAuthContext, heroServerRest } from "@/lib/supabase-auth"
 
 export const dynamic = "force-dynamic"
@@ -185,6 +186,7 @@ async function trackedRequest(requestId: string, token: string) {
 }
 
 export async function GET(request: Request) {
+  await maybeEscalateDueHeroRequests()
   const status = alertsStatus(process.env)
   if (!status.live) return json(status)
   await cleanupOldRequests()
