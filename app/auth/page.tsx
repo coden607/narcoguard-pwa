@@ -201,7 +201,7 @@ export default function AuthPage() {
           {mode !== 'reset' && <label className="block text-sm">
             Password
             <span className="mt-1 flex gap-2">
-              <input required type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-lg bg-white/10 p-3" minLength={mode === "signup" ? 8 : undefined} maxLength={128} />
+              <input aria-label="Password" required type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-lg bg-white/10 p-3" minLength={mode === "signup" ? 8 : undefined} maxLength={128} />
               <button type="button" onClick={() => setShowPassword((v) => !v)} className="shrink-0 rounded-lg bg-white/10 px-3 text-sm" aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button>
             </span>
           </label>}
