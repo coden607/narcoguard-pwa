@@ -9,7 +9,7 @@ import { EMAIL_NEXT_COOKIE, EMAIL_PKCE_COOKIE, challengeFor, createVerifier } fr
 const schema = z.object({
   action: z.enum(["login", "signup", "logout", "resend-signup", "reset-password"]),
   next: z.string().max(1000).optional(),
-  email: z.string().trim().pipe(z.email().max(254)).optional(),
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)).optional(),
   password: z.string().min(8).max(128).optional(),
   displayName: z.string().trim().min(1).max(80).optional(),
 })
@@ -49,7 +49,7 @@ function authErrorResponse(error: AuthFailure | null) {
     return NextResponse.json({ error: "Confirm your email before signing in.", code: "email_not_confirmed" }, { status: 403 })
   }
   if (code === "invalid_credentials" || message.includes("invalid login credentials")) {
-    return NextResponse.json({ error: "Email or password is incorrect.", code: "invalid_credentials" }, { status: 401 })
+    return NextResponse.json({ error: "Email or password is incorrect. Check for extra spaces or caps, or use Forgot password below — only the newest reset link works.", code: "invalid_credentials" }, { status: 401 })
   }
   if (code === "user_already_exists" || message.includes("already registered") || message.includes("already exists")) {
     return NextResponse.json({ error: "An account already exists for that email. Sign in instead.", code: "user_already_exists" }, { status: 409 })

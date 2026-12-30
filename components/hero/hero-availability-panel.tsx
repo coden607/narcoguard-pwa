@@ -50,6 +50,8 @@ const lifecycleLabel = (status?: HeroRequestStatus) => {
 
 export function HeroAvailabilityPanel() {
   const [status, setStatus] = useState<HeroStatus>({})
+  const [loaded, setLoaded] = useState(false)
+  const [iosNeedsInstall, setIosNeedsInstall] = useState(false)
   const [resources, setResources] = useState<HeroResourceKind[]>([])
   const [emergencyReady, setEmergencyReady] = useState(false)
   const [naloxoneOnCall, setNaloxoneOnCall] = useState(false)
@@ -66,16 +68,21 @@ export function HeroAvailabilityPanel() {
       const response = await fetch("/api/heroes/alerts", { cache: "no-store" })
       const body = await response.json() as HeroStatus
       setStatus(body)
+      setLoaded(true)
       if (body.resources) setResources(body.resources)
       if (body.emergencyReady !== undefined) setEmergencyReady(body.emergencyReady)
       if (body.naloxoneOnCall !== undefined) setNaloxoneOnCall(body.naloxoneOnCall)
     } catch {
+      setLoaded(true)
       setNote("Hero Network could not be reached.")
     }
   }, [])
 
   const refreshPushState = useCallback(async () => {
     const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
+    const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true
+    setIosNeedsInstall(isIos && !standalone)
     setPushSupported(supported)
     if (!supported) return
     try {
@@ -241,7 +248,8 @@ export function HeroAvailabilityPanel() {
       <p className="text-sm text-muted-foreground">Choose exactly what you can offer right now. Only an approximate area (about 1 km) ever leaves this device; your exact location is never sent or published.</p>
     </div>
 
-    {!status.live ? <p className="text-sm text-amber-300">{status.reason ?? "The live Hero Network is not enabled yet."}</p>
+    {!loaded ? <p className="text-sm text-muted-foreground">Checking Hero Network status…</p>
+      : !status.live ? <p className="text-sm text-amber-300">{status.reason ?? "The live Hero Network is not enabled yet."}</p>
       : status.authenticated === false ? <p className="text-sm">Sign in and enroll as a certified Hero to go available.</p>
       : status.enrolled === false ? <p className="text-sm">Pass the Hero certification and enroll before going available.</p>
       : <>
@@ -280,6 +288,7 @@ export function HeroAvailabilityPanel() {
           {(status.available || status.paused) && <Button variant="destructive" onClick={() => void action({ action: "leave" })} disabled={busy}>End availability</Button>}
         </div>
 
+        {iosNeedsInstall && <p className="rounded border p-3 text-sm">On iPhone, notifications only work in the installed app: tap Share → Add to Home Screen, open NarcoGuard from that icon, sign in, then enable request notifications here.</p>}
         {pushSupported && <div className="rounded border p-3 space-y-2">
           <p className="text-sm font-medium">Request notifications</p>
           <p className="text-xs text-muted-foreground">Optional Web Push can alert you when the app is not open. The lock-screen message is generic and does not disclose what the person requested.</p>
