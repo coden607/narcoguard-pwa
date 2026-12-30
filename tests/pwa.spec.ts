@@ -101,8 +101,7 @@ test.describe("PWA production flow", () => {
     await page.getByLabel("Plan location").fill("Community pantry")
     await page.getByLabel("Plan need").selectOption("food")
     await page.getByRole("button", { name: "Add to plan" }).click()
-    await expect(page.getByText(/Tomorrow: Visit pantry at 09:00\./)).toBeVisible()
-    await expect(page.getByText(/appointment at/)).toBeVisible()
+    await expect(page.getByText(/appointment at 09:00: Visit pantry/)).toBeVisible()
 
     await page.getByRole("button", { name: "Pause" }).click()
     await expect(page.getByLabel("Food status")).toBeDisabled()
